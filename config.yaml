@@ -5,6 +5,7 @@ data:
   min_history_days: 250         # ignore shares with less than ~1 year of prices
   download_batch: 80            # shares per download request
   pause_seconds: 4              # pause between requests (avoids Yahoo rate limits)
+  use_bhavcopy: true             # daily updates from NSE/BSE end-of-day files (no Yahoo rate limits); Yahoo only for new shares
 
 universe:
   include_nse: true
