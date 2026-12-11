@@ -1,0 +1,30 @@
+# Trading AI - settings. Change values here, not in the code.
+
+data:
+  start_date: "2012-01-01"      # history used for learning and testing
+  min_history_days: 250         # ignore shares with less than ~1 year of prices
+  download_batch: 80            # shares per download request
+  pause_seconds: 2              # pause between requests (be polite to the data source)
+
+universe:
+  include_nse: true
+  include_bse_only: true        # BSE shares not listed on NSE
+  nse_series: ["EQ", "BE", "BZ", "SM", "ST"]   # equity series to keep
+
+tradable:                        # a share must pass these on a day to be bought
+  min_price: 20                  # rupees; skips penny stocks
+  min_median_value_cr: 1.0       # median daily traded value over 20 days, in crore
+
+model:
+  horizon_days: 5                # predict the return over the next 5 trading days
+  first_test_year: 2018          # years before this are only used for learning
+  time_budget_minutes: 60        # total time for trying model settings
+  max_settings_per_year: 12
+
+backtest:
+  capital: 50000                 # pretend starting money, rupees
+  top_k: 10                      # number of shares held
+  rebalance_days: 5              # trade once a week
+  cost_per_side: 0.0020          # 0.20% each buy or sell (brokerage, STT, stamp, GST, slippage)
+
+seed: 7
