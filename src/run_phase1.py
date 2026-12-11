@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from src import data as D, features as F, backtest as B, model as M, fo as FO
+from src import data as D, features as F, backtest as B, model as M, fo as FO, delivery as DL
 
 
 def evaluate(name, panel, FEATS, close, tradable, cfg, budget=None):
@@ -39,6 +39,7 @@ def main():
         prices, index = D.synthetic_prices()
         market = D.synthetic_market(index) if fcfg.get("market_mood") else pd.DataFrame()
         fo = FO.synthetic_fo(prices["Close"]) if fcfg.get("fo") else None
+        dl = DL.synthetic_delivery(prices["Close"]) if fcfg.get("delivery") else None
         print("Synthetic market:", prices["Close"].shape[1], "shares")
     else:
         from src import universe as U
@@ -49,12 +50,17 @@ def main():
         prices = D.update_prices(tickers, cfg)
         market = D.download_market(cfg)
         index = market["nifty"] if "nifty" in market else None
-        fo = None
+        fo, dl = None, None
         if fcfg.get("fo"):
             try:
                 fo = FO.update_fo(prices["Close"].index, max_minutes=fcfg.get("fo_download_minutes", 120))
             except Exception as e:
                 print("WARNING: F&O data not available:", e)
+        if fcfg.get("delivery"):
+            try:
+                dl = DL.update_delivery(prices["Close"].index, max_minutes=fcfg.get("delivery_download_minutes", 90))
+            except Exception as e:
+                print("WARNING: delivery data not available:", e)
     close = prices["Close"]
 
     # 2. features, tradable filter, label
@@ -70,25 +76,33 @@ def main():
     mood_f = F.market_features(market, close, tradable) if use_mood else {}
     fo_sf, fo_df = FO.fo_features(fo, close, tradable) if fcfg.get("fo") else ({}, {})
     use_fo = len(fo_sf) > 0
+    dl_sf = DL.delivery_features(dl, close, tradable) if fcfg.get("delivery") else {}
+    use_dl = len(dl_sf) > 0
     H = cfg["model"]["horizon_days"]
     fwd = (close.shift(-H) / close - 1).where(tradable)
     fwd_rel = fwd.sub(fwd.mean(axis=1), axis=0)          # beat the average tradable share
     del fwd
     print(f"Shares: {close.shape[1]:,} | avg tradable per day: {tradable.sum(axis=1).mean():.0f}", flush=True)
-    panel = F.to_panel({**stock_f, **fo_sf}, {**dated_f, **mood_f, **fo_df}, tradable, fwd_rel).dropna(subset=["ret_20", "vol_20"])
+    panel = F.to_panel({**stock_f, **fo_sf, **dl_sf}, {**dated_f, **mood_f, **fo_df}, tradable, fwd_rel).dropna(subset=["ret_20", "vol_20"])
     del fwd_rel
     if a.shuffle_labels:
         panel["y"] = panel.groupby(level="date")["y"].transform(lambda s: s.sample(frac=1, random_state=1).values)
     print(f"Tradable rows: {len(panel):,} | memory {panel.memory_usage().sum()/1e9:.2f} GB", flush=True)
     price_feats = list(stock_f) + list(dated_f)
     mood_feats, fo_feats = list(mood_f), list(fo_sf) + list(fo_df)
-    sets = [("Price only", price_feats)] if (fcfg.get("compare_with_price_only", True) or not (use_mood or use_fo)) else []
+    dl_feats = list(dl_sf)
+    sets = [("Price only", price_feats)] if (fcfg.get("compare_with_price_only", True) or not (use_mood or use_fo or use_dl)) else []
     if use_mood:
         sets.append(("Price + market mood", price_feats + mood_feats))
     if use_fo:
         sets.append(("Price + F&O", price_feats + fo_feats))
+    if use_dl:
+        sets.append(("Price + delivery", price_feats + dl_feats))
     if use_mood and use_fo:
         sets.append(("Price + market mood + F&O", price_feats + mood_feats + fo_feats))
+    if use_dl and (use_mood or use_fo):
+        name = "Price" + (" + market mood" if use_mood else "") + (" + F&O" if use_fo else "") + " + delivery"
+        sets.append((name, price_feats + (mood_feats if use_mood else []) + (fo_feats if use_fo else []) + dl_feats))
     each = cfg["model"]["time_budget_minutes"] / len(sets)
     print(f"Comparing {len(sets)} data sets, about {each:.0f} min of model search each", flush=True)
     runs = [evaluate(n, panel, fs, close, tradable, cfg, budget=each) for n, fs in sets]
