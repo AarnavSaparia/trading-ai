@@ -1,0 +1,113 @@
+"""Download and keep daily prices (open, high, low, close, volume) for every share.
+
+Prices are stored as wide tables (date x ticker) in data/prices_<field>.parquet.
+Re-running only fetches what is missing, so the nightly update is fast.
+"""
+import os, time
+import numpy as np
+import pandas as pd
+
+FIELDS = ["Open", "High", "Low", "Close", "Volume"]
+
+
+def _path(field, root="data"):
+    return os.path.join(root, f"prices_{field.lower()}.parquet")
+
+
+def load_prices(root="data"):
+    out = {}
+    for f in FIELDS:
+        p = _path(f, root)
+        if os.path.exists(p):
+            out[f] = pd.read_parquet(p)
+    return out
+
+
+def save_prices(prices, root="data"):
+    os.makedirs(root, exist_ok=True)
+    for f, df in prices.items():
+        df.astype("float32").to_parquet(_path(f, root))
+
+
+def _download_batch(yf, tickers, start):
+    raw = yf.download(tickers, start=start, auto_adjust=True, progress=False,
+                      group_by="column", threads=True)
+    if raw is None or raw.empty:
+        return {}
+    res = {}
+    for f in FIELDS:
+        if isinstance(raw.columns, pd.MultiIndex):
+            df = raw[f].copy() if f in raw.columns.get_level_values(0) else pd.DataFrame()
+        else:                                   # single ticker returns flat columns
+            df = raw[[f]].rename(columns={f: tickers[0]})
+        res[f] = df
+    return res
+
+
+def update_prices(tickers, cfg, root="data"):
+    import yfinance as yf
+    d = cfg["data"]
+    prices = load_prices(root)
+    have = prices.get("Close")
+    if have is not None and len(have):
+        start = (have.index.max() - pd.Timedelta(days=7)).strftime("%Y-%m-%d")   # small overlap
+        new_tickers = [t for t in tickers if t not in have.columns]
+    else:
+        start, new_tickers = d["start_date"], []
+    jobs = [(list(tickers), start)]
+    if new_tickers and have is not None:
+        jobs.append((new_tickers, d["start_date"]))                              # full history for new shares
+    for tick_list, st in jobs:
+        bs = d["download_batch"]
+        for i in range(0, len(tick_list), bs):
+            batch = tick_list[i:i + bs]
+            for attempt in range(3):
+                try:
+                    got = _download_batch(yf, batch, st); break
+                except Exception as e:
+                    print(f"  retry {attempt+1} for batch {i//bs}: {e}"); time.sleep(10 * (attempt + 1)); got = {}
+            for f, df in got.items():
+                if df.empty:
+                    continue
+                df.index = pd.to_datetime(df.index).tz_localize(None)
+                old = prices.get(f)
+                prices[f] = df if old is None else df.combine_first(old)
+            print(f"  downloaded {min(i+bs, len(tick_list))}/{len(tick_list)} (from {st})", flush=True)
+            time.sleep(d["pause_seconds"])
+    # drop shares with too little history
+    close = prices["Close"].sort_index()
+    keep = close.columns[close.notna().sum() >= d["min_history_days"]]
+    prices = {f: df.sort_index().reindex(columns=keep) for f, df in prices.items()}
+    save_prices(prices, root)
+    print("Prices saved:", len(keep), "shares,", len(close), "days,",
+          close.index.min().date(), "to", close.index.max().date())
+    return prices
+
+
+def synthetic_prices(n=600, years=14, seed=1):
+    """Fake but realistic market for testing the code (no internet needed).
+    Includes illiquid penny stocks, late listings and delistings."""
+    r = np.random.RandomState(seed)
+    dates = pd.bdate_range("2012-01-02", periods=years * 250)
+    T = len(dates)
+    mkt = r.normal(0.0004, 0.011, T)
+    close, vol = {}, {}
+    for i in range(n):
+        drift = np.zeros(T); dlt = 0.0
+        shocks = r.normal(0, 0.0003, T)
+        for t in range(T):
+            dlt = 0.97 * dlt + shocks[t]; drift[t] = dlt
+        beta = r.uniform(0.5, 1.4); idio = r.uniform(0.01, 0.03)
+        ret = beta * mkt + drift + r.normal(0, idio, T)
+        p0 = r.choice([5, 30, 150, 800, 3000])
+        c = p0 * np.exp(np.cumsum(ret))
+        v = r.lognormal(np.log(r.choice([2e3, 5e4, 5e5, 3e6])), 0.5, T)
+        start = r.randint(0, T // 3) if r.rand() < 0.3 else 0                    # late listing
+        end = r.randint(T // 2, T) if r.rand() < 0.08 else T                      # delisted
+        c[:start] = np.nan; c[end:] = np.nan; v[:start] = np.nan; v[end:] = np.nan
+        tk = f"S{i:03d}.NS"; close[tk] = c; vol[tk] = v
+    C = pd.DataFrame(close, index=dates); V = pd.DataFrame(vol, index=dates)
+    noise = lambda k: C * (1 + r.normal(0, k, C.shape))
+    prices = {"Close": C, "Open": noise(0.004), "High": C * 1.01, "Low": C * 0.99, "Volume": V}
+    index = pd.Series(100 * np.exp(np.cumsum(mkt)), index=dates, name="NIFTY")
+    return prices, index
