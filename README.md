@@ -23,6 +23,19 @@ Every run trains one model per data set and shows them side by side, so you can 
 3. Wait: a quick trial takes about 15-30 minutes, all shares about 2 to 5 hours (the very first full run is the slowest because it downloads 15 years of data; later runs reuse it).
 4. When it shows a green tick, open the **reports** folder in the repository and read `phase1_report.md` and `phase1_equity.png`.
 
+## Realistic account (in every report)
+The chosen model is also run as a real Rs 50,000 account: whole shares only (shares too expensive for one slot are skipped), 0.20% cost per trade, 20% short-term capital gains tax each year on net profit (losses carried forward), and no share above 25% of the money. Four ways of splitting money are compared: equal, more in higher-scored picks, more in steadier shares, and both combined. Its trades are in `reports/phase1_real_trades.csv`.
+
+## Automatic jobs (GitHub Actions, no computer needed)
+| Job | When | What it saves |
+|---|---|---|
+| Phase 1 - train and test daily ranker | when you press Run | `reports/`, `models/` |
+| Live paper trading (daily) | 17:10 IST, Mon-Fri | `live/` - account value, trades, holdings, `summary.md` |
+| Phase 2 - record 5-minute bars | 16:55 IST, Mon-Fri | `intraday/5min_YYYY-MM.parquet` (800 most traded NSE shares) |
+| Record news headlines | every 2 hours | `news/headlines_YYYY-MM.parquet` (NSE announcements + market news) |
+
+Live paper trading starts on its first run with Rs 50,000 pretend money. It uses the saved model and the same simulator as the back-test (whole shares, costs, 20% tax, weekly rebalance, decide at today's close and trade at the next close). It never connects to a broker. Free news and 5-minute data have no long history, so these are recorded from now on for later phases.
+
 ## Settings
 Everything you may want to change is in `config.yaml` (capital, number of shares held, costs, liquidity limits, years).
 
