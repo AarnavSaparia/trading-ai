@@ -1,0 +1,54 @@
+name: Phase 2 - record 5-minute bars
+
+on:
+  schedule:
+    - cron: "25 11 * * 1-5"      # 16:55 IST, after market close, Monday to Friday
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Recent days to fetch (first run: 59 to grab all Yahoo still has)"
+        default: "5"
+      top:
+        description: "How many of the most traded NSE shares"
+        default: "800"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: intraday
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Use saved daily prices to pick the most traded shares (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-none
+          restore-keys: prices-
+
+      - name: Record 5-minute bars
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m src.intraday --days ${{ github.event.inputs.days || '5' }} --top ${{ github.event.inputs.top || '800' }}
+
+      - name: Save to the repository
+        run: |
+          git config user.name "trading-ai-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add intraday
+          git commit -m "5-minute bars $(date +%F)" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 10; done
