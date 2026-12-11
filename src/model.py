@@ -21,13 +21,13 @@ def daily_ic(pred, y, dates):
     return float(df.groupby("d").apply(lambda g: g["p"].corr(g["y"], method="spearman"), include_groups=False).mean())
 
 
-def walk_forward(panel, feats, cfg, log=print):
+def walk_forward(panel, feats, cfg, log=print, budget_minutes=None):
     m = cfg["model"]; seed = cfg["seed"]; rng = random.Random(seed)
     H = m["horizon_days"]
     dates = panel.index.get_level_values("date")
     years = sorted(set(dates.year))
     test_years = [y for y in years if y >= m["first_test_year"]]
-    budget_end = time.time() + m["time_budget_minutes"] * 60
+    budget_end = time.time() + (budget_minutes or m["time_budget_minutes"]) * 60
     scores, folds = [], []
     for k, ty in enumerate(test_years):
         fold_end = time.time() + max((budget_end - time.time()) / (len(test_years) - k), 5)
