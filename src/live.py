@@ -17,13 +17,13 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from src import data as D, features as F, backtest as B, fo as FO
+from src import data as D, features as F, backtest as B, fo as FO, delivery as DL
 
 LIVE = "live"
 HIST_DAYS = 600          # enough history for every rolling feature
 
 
-def score_today(prices, market, fo, index, info, cfg, booster):
+def score_today(prices, market, fo, index, info, cfg, booster, dl=None):
     """Score the most recent day only. Returns Series ticker -> score."""
     prices = {k: v.tail(HIST_DAYS) for k, v in prices.items()}
     close = prices["Close"]
@@ -32,9 +32,12 @@ def score_today(prices, market, fo, index, info, cfg, booster):
     feats = info["features"]
     mood_f = F.market_features(market, close, tradable) if ("mood" in info["feature_set"] and len(market)) else {}
     fo_sf, fo_df = FO.fo_features(fo, close, tradable) if fo is not None else ({}, {})
+    if dl is not None and len(dl):
+        dl = dl[pd.to_datetime(dl["date"]) >= close.index[0]]
+    dl_sf = DL.delivery_features(dl, close, tradable) if dl is not None else {}
     last = close.index[-1]
     mask = tradable.copy(); mask.loc[mask.index != last] = False
-    allf = {**stock_f, **fo_sf}; alld = {**dated_f, **mood_f, **fo_df}
+    allf = {**stock_f, **fo_sf, **dl_sf}; alld = {**dated_f, **mood_f, **fo_df}
     allf = {k: v for k, v in allf.items() if k in feats}
     alld = {k: v for k, v in alld.items() if k in feats}
     panel = F.to_panel(allf, alld, mask)
@@ -64,11 +67,13 @@ def main():
     booster = lgb.Booster(model_file="models/daily_ranker.txt")
     feats = info["features"]
     need_fo = "F&O" in info["feature_set"]
+    need_dl = "delivery" in info["feature_set"]
 
     if a.synthetic:
         prices, index = D.synthetic_prices()
         market = D.synthetic_market(index)
         fo = FO.synthetic_fo(prices["Close"]) if need_fo else None
+        dl = DL.synthetic_delivery(prices["Close"]) if need_dl else None
     else:
         from src import universe as U
         tickers = U.build_universe(cfg)["ticker"].tolist()
@@ -81,9 +86,15 @@ def main():
                 fo = FO.update_fo(prices["Close"].index, max_minutes=20)
             except Exception as e:
                 print("WARNING: F&O data not available today:", e)
+        dl = None
+        if need_dl:
+            try:
+                dl = DL.update_delivery(prices["Close"].index[-HIST_DAYS:], max_minutes=15)
+            except Exception as e:
+                print("WARNING: delivery data not available today:", e)
     close = prices["Close"]
 
-    day, s, _ = score_today(prices, market, fo, index, info, cfg, booster)
+    day, s, _ = score_today(prices, market, fo, index, info, cfg, booster, dl)
     print(f"Scored {len(s)} tradable shares for {day.date()}")
     scores = load_scores()
     if len(s):
