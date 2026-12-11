@@ -19,7 +19,7 @@ def load_prices(root="data"):
     for f in FIELDS:
         p = _path(f, root)
         if os.path.exists(p):
-            out[f] = pd.read_parquet(p)
+            out[f] = pd.read_parquet(p).astype("float32")
     return out
 
 
@@ -77,7 +77,7 @@ def update_prices(tickers, cfg, root="data"):
     # drop shares with too little history
     close = prices["Close"].sort_index()
     keep = close.columns[close.notna().sum() >= d["min_history_days"]]
-    prices = {f: df.sort_index().reindex(columns=keep) for f, df in prices.items()}
+    prices = {f: df.sort_index().reindex(columns=keep).astype("float32") for f, df in prices.items()}
     save_prices(prices, root)
     print("Prices saved:", len(keep), "shares,", len(close), "days,",
           close.index.min().date(), "to", close.index.max().date())
