@@ -27,6 +27,9 @@ backtest:
   keep_rank: 30                  # keep a held share until it drops out of the top 30 (cuts trading costs)
   rebalance_days: 5              # trade once a week
   cost_per_side: 0.0020          # 0.20% each buy or sell (brokerage, STT, stamp, GST, slippage)
+  whole_shares: true             # realistic account buys whole shares only; leftover stays as cash
+  stcg_tax: 0.20                 # 20% short-term capital gains tax on yearly net profit
+  max_weight: 0.25               # no single share above 25% of the account
 
 features:
   market_mood: true              # add India VIX, US markets, crude, USD-INR, US yields, gold, breadth
