@@ -54,3 +54,25 @@ def to_panel(feats, mask, fwd_rel=None):
         panel["y"] = fwd_rel.stack(future_stack=True).reindex(idx).astype("float32")
     panel.index.names = ["date", "ticker"]
     return panel.replace([np.inf, -np.inf], np.nan)
+
+
+def market_features(market, close):
+    """Market-wide mood, same value for every share on a day.
+    Global series are shifted one day: we only use what was known before India's close."""
+    idx = close.index
+    m = market.reindex(idx.union(market.index)).sort_index().ffill().reindex(idx)
+    m = m.shift(1)                                           # no peeking at same-day foreign closes
+    cols = {}
+    for c in m.columns:
+        for n in (1, 5, 20):
+            cols[f"mkt_{c}_ret{n}"] = m[c].pct_change(n, fill_method=None)
+        cols[f"mkt_{c}_z60"] = (m[c] - m[c].rolling(60).mean()) / (m[c].rolling(60).std() + 1e-9)
+    ret1 = close.pct_change(fill_method=None)
+    cols["breadth_up"] = (ret1 > 0).sum(axis=1) / ret1.notna().sum(axis=1).clip(lower=1)
+    cols["breadth_up_10"] = cols["breadth_up"].rolling(10).mean()
+    above = (close > close.rolling(200).mean())
+    cols["breadth_ma200"] = above.sum(axis=1) / close.rolling(200).mean().notna().sum(axis=1).clip(lower=1)
+    out = {}
+    for k, v in cols.items():
+        out[k] = pd.DataFrame(np.repeat(v.values[:, None], close.shape[1], 1), index=idx, columns=close.columns)
+    return out
