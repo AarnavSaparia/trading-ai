@@ -111,3 +111,32 @@ def synthetic_prices(n=600, years=14, seed=1):
     prices = {"Close": C, "Open": noise(0.004), "High": C * 1.01, "Low": C * 0.99, "Volume": V}
     index = pd.Series(100 * np.exp(np.cumsum(mkt)), index=dates, name="NIFTY")
     return prices, index
+
+
+MARKET_TICKERS = {"nifty": "^NSEI", "india_vix": "^INDIAVIX", "sp500": "^GSPC", "nasdaq": "^IXIC",
+                  "crude": "CL=F", "usdinr": "INR=X", "us10y": "^TNX", "gold": "GC=F"}
+
+
+def download_market(cfg):
+    """Daily closes of market-mood series. Returns DataFrame (date x name); missing ones are skipped."""
+    import yfinance as yf
+    out = {}
+    for name, tk in MARKET_TICKERS.items():
+        try:
+            s = yf.download(tk, start=cfg["data"]["start_date"], auto_adjust=True, progress=False)["Close"].squeeze()
+            s.index = pd.to_datetime(s.index).tz_localize(None)
+            if len(s) > 250:
+                out[name] = s
+        except Exception as e:
+            print("  market series failed:", name, e)
+    print("Market series downloaded:", list(out))
+    return pd.DataFrame(out)
+
+
+def synthetic_market(index):
+    """Fake market-mood series for code tests."""
+    r = np.random.RandomState(3)
+    df = pd.DataFrame({"nifty": index})
+    for n in ["india_vix", "sp500", "crude", "usdinr"]:
+        df[n] = 100 * np.exp(np.cumsum(r.normal(0, 0.01, len(index))))
+    return df
