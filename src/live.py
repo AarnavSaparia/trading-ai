@@ -1,0 +1,138 @@
+"""Phase 4 (daily version): forward paper trading with Rs 50,000 pretend money.
+
+Every trading day after the close:
+  1. refresh prices (+ market mood / F&O if the saved model uses them)
+  2. score every tradable share with the saved model (models/daily_ranker.txt)
+  3. append today's scores to live/scores.parquet (never changed afterwards)
+  4. replay the account from the live start date with the SAME simulator as the back-test
+     (whole shares, 0.2% cost, 20% short-term tax, weekly rebalance, decide today / trade next close)
+  5. write live/trades.csv, live/value.csv, live/holdings.csv, live/summary.md
+
+No broker, no real orders. These files feed the Google Sheet view.
+Run: python -m src.live            (real data)
+     python -m src.live --synthetic (test with a fake market)
+"""
+import os, json, argparse
+import numpy as np
+import pandas as pd
+import yaml
+
+from src import data as D, features as F, backtest as B, fo as FO
+
+LIVE = "live"
+HIST_DAYS = 600          # enough history for every rolling feature
+
+
+def score_today(prices, market, fo, index, info, cfg, booster):
+    """Score the most recent day only. Returns Series ticker -> score."""
+    prices = {k: v.tail(HIST_DAYS) for k, v in prices.items()}
+    close = prices["Close"]
+    tradable = F.tradable_mask(prices, cfg)
+    stock_f, dated_f = F.build_features(prices, index, tradable)
+    feats = info["features"]
+    mood_f = F.market_features(market, close, tradable) if ("mood" in info["feature_set"] and len(market)) else {}
+    fo_sf, fo_df = FO.fo_features(fo, close, tradable) if fo is not None else ({}, {})
+    last = close.index[-1]
+    mask = tradable.copy(); mask.loc[mask.index != last] = False
+    allf = {**stock_f, **fo_sf}; alld = {**dated_f, **mood_f, **fo_df}
+    allf = {k: v for k, v in allf.items() if k in feats}
+    alld = {k: v for k, v in alld.items() if k in feats}
+    panel = F.to_panel(allf, alld, mask)
+    for f in feats:                       # a feature that could not be built today is left missing
+        if f not in panel:
+            panel[f] = np.nan
+    if not len(panel):
+        return last, pd.Series(dtype=float), tradable
+    s = pd.Series(booster.predict(panel[feats].values), index=panel.index.get_level_values("ticker"))
+    return last, s, tradable
+
+
+def load_scores():
+    p = os.path.join(LIVE, "scores.parquet")
+    return pd.read_parquet(p) if os.path.exists(p) else pd.DataFrame()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--synthetic", action="store_true")
+    ap.add_argument("--method", default=None, help="money split (default: best from the back-test report)")
+    a = ap.parse_args()
+    cfg = yaml.safe_load(open("config.yaml"))
+    os.makedirs(LIVE, exist_ok=True)
+    import lightgbm as lgb
+    info = json.load(open("models/daily_ranker_info.json"))
+    booster = lgb.Booster(model_file="models/daily_ranker.txt")
+    feats = info["features"]
+    need_fo = "F&O" in info["feature_set"]
+
+    if a.synthetic:
+        prices, index = D.synthetic_prices()
+        market = D.synthetic_market(index)
+        fo = FO.synthetic_fo(prices["Close"]) if need_fo else None
+    else:
+        from src import universe as U
+        tickers = U.build_universe(cfg)["ticker"].tolist()
+        prices = D.update_prices(tickers, cfg)
+        market = D.download_market(cfg)
+        index = market["nifty"] if "nifty" in market else None
+        fo = None
+        if need_fo:
+            try:
+                fo = FO.update_fo(prices["Close"].index, max_minutes=20)
+            except Exception as e:
+                print("WARNING: F&O data not available today:", e)
+    close = prices["Close"]
+
+    day, s, _ = score_today(prices, market, fo, index, info, cfg, booster)
+    print(f"Scored {len(s)} tradable shares for {day.date()}")
+    scores = load_scores()
+    if len(s):
+        row = s.rename(day).to_frame().T
+        row.index.name = "date"
+        scores = row if scores.empty else pd.concat([scores[scores.index != day], row]).sort_index()
+        scores.to_parquet(os.path.join(LIVE, "scores.parquet"))
+
+    # replay the account since the first live day with the back-test simulator
+    method = a.method or info.get("best_split", "equal")
+    tradable = F.tradable_mask(prices, cfg)
+    vol20 = close.pct_change(fill_method=None).rolling(20).std()
+    start = scores.index.min(); end = close.index[-1]
+    sc = scores.reindex(columns=close.columns)
+    curve, log, _, tax = B.simulate(sc, close, tradable, vol20, cfg, start, end, method)
+    cap = cfg["backtest"]["capital"]
+    val = (curve * cap).round(2).rename("account_value_rs").to_frame()
+    nifty = market["nifty"].reindex(val.index).ffill() if "nifty" in market else None
+    if nifty is not None and nifty.notna().any():
+        val["nifty_same_money_rs"] = (cap * nifty / nifty.dropna().iloc[0]).round(2)
+    val.to_csv(os.path.join(LIVE, "value.csv"), index_label="date")
+    log.to_csv(os.path.join(LIVE, "trades.csv"), index=False)
+
+    # holdings now (from the trade log)
+    hold = {}
+    for _, r in log.iterrows():
+        q = r["shares"] if r["side"] == "BUY" else -r["shares"]
+        hold[r["ticker"]] = hold.get(r["ticker"], 0) + q
+    px = close.ffill().iloc[-1]
+    h = pd.DataFrame([{"ticker": t, "shares": q, "last_price": round(float(px.get(t, np.nan)), 2),
+                       "value_rs": round(q * float(px.get(t, np.nan)), 2)} for t, q in hold.items() if q > 1e-9])
+    h.to_csv(os.path.join(LIVE, "holdings.csv"), index=False)
+
+    top = s.sort_values(ascending=False).head(15)
+    last_val = float(val["account_value_rs"].iloc[-1])
+    lines = [f"# Live paper trading - {day.date()}", "",
+             f"Started {start.date()} with Rs {cap:,.0f} pretend money. Money split: {method}.", "",
+             f"**Account value: Rs {last_val:,.0f}** ({(last_val / cap - 1) * 100:+.2f}%)"]
+    if "nifty_same_money_rs" in val:
+        nv = float(val["nifty_same_money_rs"].iloc[-1])
+        lines.append(f"Same money in Nifty 50: Rs {nv:,.0f} ({(nv / cap - 1) * 100:+.2f}%)")
+    lines += ["", f"Tax set aside so far: Rs {tax:,.0f}", "", "## Holdings", "",
+              h.to_markdown(index=False) if len(h) else "(none yet - first buys happen at the next close)",
+              "", "## Today's top 15 by model score", "",
+              pd.DataFrame({"ticker": top.index, "score": top.values.round(4)}).to_markdown(index=False),
+              "", "## Last 20 trades", "", log.tail(20).to_markdown(index=False) if len(log) else "(none yet)"]
+    open(os.path.join(LIVE, "summary.md"), "w").write("\n".join(lines) + "\n")
+    print("\n".join(lines[:8]))
+
+
+if __name__ == "__main__":
+    main()
