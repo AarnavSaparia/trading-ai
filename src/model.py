@@ -37,7 +37,8 @@ def walk_forward(panel, feats, cfg, log=print):
         te = dates.year == ty
         if tr.sum() < 20000 or te.sum() == 0:
             continue
-        d_tr = panel[tr].dropna(subset=["y"]); d_va = panel[va].dropna(subset=["y"])
+        cols = list(feats) + ["y"]
+        d_tr = panel.loc[tr, cols].dropna(subset=["y"]); d_va = panel.loc[va, cols].dropna(subset=["y"])
         best, best_ic, tried = None, -9.0, 0
         while True:
             p = sample_params(rng)
@@ -48,8 +49,9 @@ def walk_forward(panel, feats, cfg, log=print):
                 best, best_ic = p, ic
             if time.time() > fold_end or tried >= m["max_settings_per_year"]:
                 break
-        final = make(best, seed).fit(pd.concat([d_tr, d_va])[feats], pd.concat([d_tr, d_va])["y"])
-        d_te = panel[te]
+        d_fit = pd.concat([d_tr, d_va]); del d_tr, d_va
+        final = make(best, seed).fit(d_fit[feats], d_fit["y"]); del d_fit
+        d_te = panel.loc[te, cols]
         scores.append(pd.Series(final.predict(d_te[feats]), index=d_te.index))
         test_ic = daily_ic(scores[-1].values, d_te["y"].values, d_te.index.get_level_values("date")) if d_te["y"].notna().any() else float("nan")
         folds.append({"test_year": ty, "settings_tried": tried, "validation_IC": round(best_ic, 4),
@@ -62,7 +64,7 @@ def train_final(panel, feats, params, cfg, path="models/daily_ranker.txt"):
     """Model trained on ALL history, used for tomorrow's real shortlist."""
     import os
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    d = panel.dropna(subset=["y"])
+    d = panel.loc[:, list(feats) + ["y"]].dropna(subset=["y"])
     mdl = make(params, cfg["seed"]).fit(d[feats], d["y"])
     mdl.booster_.save_model(path)
     imp = pd.Series(mdl.booster_.feature_importance("gain"), index=feats).sort_values(ascending=False)
