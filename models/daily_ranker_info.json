@@ -1,0 +1,35 @@
+{
+ "feature_set": "Price only",
+ "features": [
+  "ret_1",
+  "ret_5",
+  "ret_10",
+  "ret_20",
+  "ret_60",
+  "ret_120",
+  "vol_20",
+  "vol_60",
+  "rsi_14",
+  "dist_ma50",
+  "dist_ma200",
+  "near_high_250",
+  "range_20",
+  "vol_z_20",
+  "log_value",
+  "rel_mkt_20",
+  "mkt_ret_20",
+  "ret_5_rank",
+  "ret_20_rank",
+  "ret_60_rank",
+  "vol_20_rank",
+  "log_value_rank"
+ ],
+ "params": {
+  "n_estimators": 300,
+  "learning_rate": 0.1,
+  "num_leaves": 15,
+  "min_child_samples": 1000,
+  "reg_lambda": 1.0,
+  "colsample_bytree": 0.6
+ }
+}
