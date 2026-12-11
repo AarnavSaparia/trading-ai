@@ -45,8 +45,14 @@ def _download_batch(yf, tickers, start):
 
 
 def update_prices(tickers, cfg, root="data"):
-    import yfinance as yf
+    import yfinance as yf, json
     d = cfg["data"]
+    miss_path = os.path.join(root, "no_data_counts.json")
+    miss = json.load(open(miss_path)) if os.path.exists(miss_path) else {}
+    skipped = [t for t in tickers if miss.get(t, 0) >= 2]               # Yahoo had nothing for these twice
+    tickers = [t for t in tickers if miss.get(t, 0) < 2]
+    if skipped:
+        print(f"Skipping {len(skipped)} shares that Yahoo has no data for", flush=True)
     prices = load_prices(root)
     have = prices.get("Close")
     if have is not None and len(have):
@@ -74,6 +80,33 @@ def update_prices(tickers, cfg, root="data"):
                 prices[f] = df if old is None else df.combine_first(old)
             print(f"  downloaded {min(i+bs, len(tick_list))}/{len(tick_list)} (from {st})", flush=True)
             time.sleep(d["pause_seconds"])
+    # retry shares that came back empty (Yahoo rate limits), slower and in small batches
+    for rnd in range(2):
+        got_cols = set(prices["Close"].columns[prices["Close"].notna().any()]) if "Close" in prices else set()
+        retry = [t for t in tickers if t not in got_cols][:600]
+        if not retry:
+            break
+        print(f"Retrying {len(retry)} shares that returned no data (round {rnd+1})", flush=True)
+        time.sleep(60)
+        for i in range(0, len(retry), 20):
+            try:
+                got = _download_batch(yf, retry[i:i + 20], d["start_date"])
+            except Exception as e:
+                print("  retry batch failed:", e); got = {}
+            for f, df in got.items():
+                if df.empty:
+                    continue
+                df.index = pd.to_datetime(df.index).tz_localize(None)
+                old = prices.get(f)
+                prices[f] = df if old is None else df.combine_first(old)
+            time.sleep(d["pause_seconds"] * 3)
+    got_cols = set(prices["Close"].columns[prices["Close"].notna().any()])
+    for t in tickers:
+        if t in got_cols:
+            miss.pop(t, None)
+        else:
+            miss[t] = miss.get(t, 0) + 1
+    os.makedirs(root, exist_ok=True); json.dump(miss, open(miss_path, "w"))
     # drop shares with too little history
     close = prices["Close"].sort_index()
     keep = close.columns[close.notna().sum() >= d["min_history_days"]]
