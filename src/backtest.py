@@ -8,6 +8,7 @@ def paper_trade(score, close, tradable, cfg, start, end):
     Holds the top_k tradable shares in equal amounts; costs charged on everything bought and sold."""
     b = cfg["backtest"]
     top_k, every, cost = b["top_k"], b["rebalance_days"], b["cost_per_side"]
+    keep_rank = b.get("keep_rank", top_k)          # keep a held share while it stays in the top keep_rank
     dates = close.index[(close.index >= start) & (close.index <= end)]
     rets = close.pct_change(fill_method=None).reindex(dates)
     cols = close.columns
@@ -33,8 +34,21 @@ def paper_trade(score, close, tradable, cfg, start, end):
         if d in reb_days and d in score.index:
             s = score.loc[d].where(tradable.loc[d]).dropna()
             if len(s) >= top_k:
-                pending = pd.Series(0.0, index=cols)
-                pending[s.nlargest(top_k).index] = 1.0 / top_k
+                ranked = s.sort_values(ascending=False)
+                held = [t for t in w.index[w > 0] if t in ranked.index[:keep_rank]]
+                picks = held + [t for t in ranked.index if t not in held][:max(top_k - len(held), 0)]
+                picks = picks[:top_k]
+                current = set(w.index[w > 0])
+                if not current:
+                    pending = pd.Series(0.0, index=cols); pending[picks] = 1.0 / top_k
+                elif set(picks) != current:
+                    pending = w.copy()                                  # only trade what changes
+                    exits = [t for t in current if t not in picks]
+                    entries = [t for t in picks if t not in current]
+                    freed = float(pending[exits].sum()) + max(0.0, 1.0 - float(pending.sum()))
+                    pending[exits] = 0.0
+                    if entries:
+                        pending[entries] = freed / len(entries)
     return pd.Series(curve, index=dates), pd.DataFrame(log), turn_total
 
 
