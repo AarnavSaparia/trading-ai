@@ -125,6 +125,24 @@ def main():
     json.dump({"feature_set": best["name"], "features": best["FEATS"], "params": params},
               open("models/daily_ranker_info.json", "w"), indent=1, default=str)
 
+    # 4b. realistic account for the chosen model: whole shares, costs, 20% short-term gains tax, 4 ways to split money
+    vol20 = close.pct_change(fill_method=None).rolling(20).std()
+    real_rows, real_curves = [], {}
+    for meth, label in (("equal", "Equal split"), ("confidence", "More money in higher-scored picks"),
+                        ("risk", "More money in steadier shares"), ("confidence_risk", "Score + steadiness combined")):
+        c, lg, tv, tx = B.simulate(best["score"], close, tradable, vol20, cfg, start, end, meth)
+        real_curves[meth] = (c, lg)
+        row = B.metrics(c, label, cap); row["tax_paid_rs"] = int(round(tx)); row["turnover_per_year"] = round(tv, 1)
+        real_rows.append(row)
+    real_table = pd.DataFrame(real_rows)
+    best_split = max(real_rows, key=lambda r: r["Sharpe"])["strategy"]
+    meth_of = {"Equal split": "equal", "More money in higher-scored picks": "confidence",
+               "More money in steadier shares": "risk", "Score + steadiness combined": "confidence_risk"}
+    real_curves[meth_of[best_split]][1].to_csv("reports/phase1_real_trades.csv", index=False)
+    real_table.to_csv("reports/phase1_real_account.csv", index=False)
+    info = json.load(open("models/daily_ranker_info.json")); info["best_split"] = meth_of[best_split]
+    json.dump(info, open("models/daily_ranker_info.json", "w"), indent=1, default=str)
+
     # 5. report
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(10, 5))
@@ -159,6 +177,13 @@ def main():
           "## How well scores matched reality on unseen years (IC; above 0.02 is useful)", "",
           ic_table.round(4).to_markdown(), "",
           "Average: " + ", ".join(f"{r['name']} {avg_ic(r):.4f}" for r in runs), "",
+          f"## Realistic account for the chosen model ({best['name']})", "",
+          f"Whole shares only (leftover stays as cash), {cfg['backtest']['cost_per_side']*100:.2f}% cost per buy/sell, "
+          f"{cfg['backtest'].get('stcg_tax', 0.2)*100:.0f}% short-term capital gains tax each year on net profit (losses carried forward), "
+          f"no share above {cfg['backtest'].get('max_weight', 0.25)*100:.0f}% of the account.", "",
+          real_table.to_markdown(index=False), "",
+          f"Best way to split money (smoothest growth, by Sharpe): **{best_split}**. Its trades: reports/phase1_real_trades.csv", "",
+          "Note: the Nifty and equal-weight rows above pay no tax because they never sell; a buy-and-hold investor pays tax only on selling.", "",
           f"## What the chosen model ({best['name']}) looks at most", "", imp.head(12).round(0).to_markdown(), "",
           f"## Verdict\n\n{verdict}", "",
           "_Simulation only. Past paper results do not promise future profit._",
