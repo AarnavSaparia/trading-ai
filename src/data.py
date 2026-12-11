@@ -29,9 +29,25 @@ def save_prices(prices, root="data"):
         df.astype("float32").to_parquet(_path(f, root))
 
 
+RATE_LIMITED = set()      # tickers whose last failure was a rate limit, not "no data"
+
+
+def _note_rate_limits(yf, tickers):
+    try:
+        errs = getattr(yf.shared, "_ERRORS", {}) or {}
+    except Exception:
+        errs = {}
+    for t in tickers:
+        if "rate" in str(errs.get(t, "")).lower():
+            RATE_LIMITED.add(t)
+        else:
+            RATE_LIMITED.discard(t)
+
+
 def _download_batch(yf, tickers, start):
     raw = yf.download(tickers, start=start, auto_adjust=True, progress=False,
                       group_by="column", threads=True)
+    _note_rate_limits(yf, tickers)
     if raw is None or raw.empty:
         return {}
     res = {}
@@ -49,7 +65,10 @@ def update_prices(tickers, cfg, root="data"):
     d = cfg["data"]
     miss_path = os.path.join(root, "no_data_counts.json")
     miss = json.load(open(miss_path)) if os.path.exists(miss_path) else {}
-    skipped = [t for t in tickers if miss.get(t, 0) >= 2]               # Yahoo had nothing for these twice
+    today = pd.Timestamp.today().normalize()
+    if "_since" not in miss or (today - pd.Timestamp(miss["_since"])).days > 30:
+        miss = {"_since": today.strftime("%Y-%m-%d")}            # forget the skip list monthly (rate limits can cause false misses)
+    skipped = [t for t in tickers if t != "_since" and miss.get(t, 0) >= 2]               # Yahoo had nothing for these twice
     tickers = [t for t in tickers if miss.get(t, 0) < 2]
     if skipped:
         print(f"Skipping {len(skipped)} shares that Yahoo has no data for", flush=True)
@@ -104,7 +123,7 @@ def update_prices(tickers, cfg, root="data"):
     for t in tickers:
         if t in got_cols:
             miss.pop(t, None)
-        else:
+        elif t not in RATE_LIMITED:              # only a real "no data" counts towards skipping
             miss[t] = miss.get(t, 0) + 1
     os.makedirs(root, exist_ok=True); json.dump(miss, open(miss_path, "w"))
     # drop shares with too little history
