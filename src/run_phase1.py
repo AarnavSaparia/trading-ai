@@ -11,19 +11,14 @@ import yaml
 from src import data as D, features as F, backtest as B, model as M
 
 
-def evaluate(name, feats, close, tradable, fwd_rel, cfg, shuffle=False):
+def evaluate(name, panel, FEATS, close, tradable, cfg):
     """Train year by year on one feature set, paper trade the unseen years."""
-    print(f"\n=== {name}: {len(feats)} features ===")
-    panel = F.to_panel(feats, tradable, fwd_rel).dropna(subset=["ret_20", "vol_20"])
-    if shuffle:
-        panel["y"] = panel.groupby(level="date")["y"].transform(lambda s: s.sample(frac=1, random_state=1).values)
-    FEATS = list(feats.keys())
-    print(f"Tradable rows: {len(panel):,}")
+    print(f"\n=== {name}: {len(FEATS)} features ===", flush=True)
     scores, folds = M.walk_forward(panel, FEATS, cfg)
     score = scores.unstack("ticker").reindex(columns=close.columns)
     start, end = score.index.min(), score.index.max()
     curve, trades, turn = B.paper_trade(score, close, tradable, cfg, start, end)
-    return {"name": name, "panel": panel, "FEATS": FEATS, "score": score, "folds": folds,
+    return {"name": name, "FEATS": FEATS, "score": score, "folds": folds,
             "curve": curve, "trades": trades, "turn": turn, "start": start, "end": end}
 
 
@@ -57,20 +52,33 @@ def main():
 
     # 2. features, tradable filter, label
     tradable = F.tradable_mask(prices, cfg)
-    base = F.build_features(prices, index)
+    ever = tradable.any(axis=0)                          # drop shares that are never tradable (saves memory)
+    if (~ever).sum():
+        print(f"Dropping {int((~ever).sum()):,} shares that never meet the price/liquidity rule", flush=True)
+        prices = {k: v.loc[:, ever] for k, v in prices.items()}
+        tradable = tradable.loc[:, ever]
+    close = prices["Close"]
+    stock_f, dated_f = F.build_features(prices, index, tradable)
+    use_mood = bool(fcfg.get("market_mood")) and len(market) > 0
+    mood_f = F.market_features(market, close, tradable) if use_mood else {}
     H = cfg["model"]["horizon_days"]
     fwd = (close.shift(-H) / close - 1).where(tradable)
     fwd_rel = fwd.sub(fwd.mean(axis=1), axis=0)          # beat the average tradable share
-    print(f"Shares: {close.shape[1]:,} | avg tradable per day: {tradable.sum(axis=1).mean():.0f}")
+    del fwd
+    print(f"Shares: {close.shape[1]:,} | avg tradable per day: {tradable.sum(axis=1).mean():.0f}", flush=True)
+    panel = F.to_panel(stock_f, {**dated_f, **mood_f}, tradable, fwd_rel).dropna(subset=["ret_20", "vol_20"])
+    del fwd_rel
+    if a.shuffle_labels:
+        panel["y"] = panel.groupby(level="date")["y"].transform(lambda s: s.sample(frac=1, random_state=1).values)
+    print(f"Tradable rows: {len(panel):,} | memory {panel.memory_usage().sum()/1e9:.2f} GB", flush=True)
+    price_feats = list(stock_f) + list(dated_f)
+    all_feats = price_feats + list(mood_f)
 
     runs = []
-    if fcfg.get("market_mood") and len(market):
-        if fcfg.get("compare_with_price_only", True):
-            runs.append(evaluate("Price only", base, close, tradable, fwd_rel, cfg, a.shuffle_labels))
-        runs.append(evaluate("Price + market mood", {**base, **F.market_features(market, close)},
-                             close, tradable, fwd_rel, cfg, a.shuffle_labels))
-    else:
-        runs.append(evaluate("Price only", base, close, tradable, fwd_rel, cfg, a.shuffle_labels))
+    if use_mood and fcfg.get("compare_with_price_only", True):
+        runs.append(evaluate("Price only", panel, price_feats, close, tradable, cfg))
+    runs.append(evaluate("Price + market mood" if use_mood else "Price only", panel,
+                         all_feats if use_mood else price_feats, close, tradable, cfg))
 
     # 3. comparisons on the same unseen period
     cap = cfg["backtest"]["capital"]
@@ -100,7 +108,7 @@ def main():
         return float(np.nanmean([f["test_IC"] for f in r["folds"]]))
     best = max(runs, key=avg_ic)
     params = max(best["folds"], key=lambda f: f["test_year"])["params"]
-    _, imp = M.train_final(best["panel"], best["FEATS"], params, cfg)
+    _, imp = M.train_final(panel, best["FEATS"], params, cfg)
     json.dump({"feature_set": best["name"], "features": best["FEATS"], "params": params},
               open("models/daily_ranker_info.json", "w"), indent=1, default=str)
 
