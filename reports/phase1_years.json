@@ -1,0 +1,128 @@
+[
+ {
+  "test_year": 2018,
+  "settings_tried": 12,
+  "validation_IC": 0.0246,
+  "test_IC": 0.0819,
+  "params": {
+   "n_estimators": 150,
+   "learning_rate": 0.02,
+   "num_leaves": 15,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 0.6
+  }
+ },
+ {
+  "test_year": 2019,
+  "settings_tried": 12,
+  "validation_IC": 0.0713,
+  "test_IC": 0.0568,
+  "params": {
+   "n_estimators": 150,
+   "learning_rate": 0.02,
+   "num_leaves": 63,
+   "min_child_samples": 1000,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 1.0
+  }
+ },
+ {
+  "test_year": 2020,
+  "settings_tried": 12,
+  "validation_IC": 0.0573,
+  "test_IC": 0.0481,
+  "params": {
+   "n_estimators": 150,
+   "learning_rate": 0.02,
+   "num_leaves": 31,
+   "min_child_samples": 500,
+   "reg_lambda": 10.0,
+   "colsample_bytree": 0.8
+  }
+ },
+ {
+  "test_year": 2021,
+  "settings_tried": 12,
+  "validation_IC": 0.0566,
+  "test_IC": 0.0531,
+  "params": {
+   "n_estimators": 500,
+   "learning_rate": 0.02,
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 10.0,
+   "colsample_bytree": 0.8
+  }
+ },
+ {
+  "test_year": 2022,
+  "settings_tried": 12,
+  "validation_IC": 0.0514,
+  "test_IC": 0.0436,
+  "params": {
+   "n_estimators": 300,
+   "learning_rate": 0.02,
+   "num_leaves": 63,
+   "min_child_samples": 1000,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 0.8
+  }
+ },
+ {
+  "test_year": 2023,
+  "settings_tried": 12,
+  "validation_IC": 0.0477,
+  "test_IC": 0.0428,
+  "params": {
+   "n_estimators": 150,
+   "learning_rate": 0.1,
+   "num_leaves": 31,
+   "min_child_samples": 1000,
+   "reg_lambda": 0.0,
+   "colsample_bytree": 0.6
+  }
+ },
+ {
+  "test_year": 2024,
+  "settings_tried": 12,
+  "validation_IC": 0.0505,
+  "test_IC": 0.0428,
+  "params": {
+   "n_estimators": 150,
+   "learning_rate": 0.05,
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 1.0
+  }
+ },
+ {
+  "test_year": 2025,
+  "settings_tried": 12,
+  "validation_IC": 0.0509,
+  "test_IC": 0.0339,
+  "params": {
+   "n_estimators": 300,
+   "learning_rate": 0.02,
+   "num_leaves": 15,
+   "min_child_samples": 200,
+   "reg_lambda": 10.0,
+   "colsample_bytree": 1.0
+  }
+ },
+ {
+  "test_year": 2026,
+  "settings_tried": 12,
+  "validation_IC": 0.0265,
+  "test_IC": 0.0606,
+  "params": {
+   "n_estimators": 300,
+   "learning_rate": 0.02,
+   "num_leaves": 15,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 0.6
+  }
+ }
+]
