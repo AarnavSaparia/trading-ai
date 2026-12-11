@@ -79,7 +79,23 @@ def update_prices(tickers, cfg, root="data"):
         new_tickers = [t for t in tickers if t not in have.columns]
     else:
         start, new_tickers = d["start_date"], []
-    jobs = [(list(tickers), start)]
+    inc = list(tickers)
+    if have is not None and len(have) and d.get("use_bhavcopy", True):
+        try:                                                    # exchange files first: no Yahoo rate limits
+            from src import bhav as BH
+            prices, added = BH.update_from_bhav(prices, root=root)
+            if added:
+                lastd = pd.Timestamp(added[-1])
+                done = set(prices["Close"].columns[prices["Close"].loc[lastd].notna()])
+                inc = [t for t in tickers if t not in done and t not in new_tickers]
+                start = (lastd - pd.Timedelta(days=7)).strftime("%Y-%m-%d")
+                print(f"Bhavcopy filled {len(added)} day(s) for {len(done):,} shares; "
+                      f"Yahoo only for {len(inc):,} others + {len(new_tickers):,} new shares", flush=True)
+            else:
+                print("Bhavcopy: no new files (holiday or exchanges unreachable) - using Yahoo", flush=True)
+        except Exception as e:
+            print("Bhavcopy failed, using Yahoo:", e, flush=True)
+    jobs = [(inc, start)] if inc else []
     if new_tickers and have is not None:
         jobs.append((new_tickers, d["start_date"]))                              # full history for new shares
     for tick_list, st in jobs:
