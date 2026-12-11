@@ -33,7 +33,7 @@ def build_features(prices, index_close):
     f["range_20"] = ((high - low) / close).rolling(20).mean()
     f["vol_z_20"] = (volume - volume.rolling(20).mean()) / (volume.rolling(20).std() + 1e-9)
     f["log_value"] = np.log1p((close * volume).rolling(20).median())
-    if index_close is not None:
+    if index_close is not None and len(index_close):
         idx = index_close.reindex(close.index).ffill()
         f["rel_mkt_20"] = f["ret_20"].sub(idx.pct_change(20, fill_method=None), axis=0)
         f["mkt_ret_20"] = pd.DataFrame(np.repeat(idx.pct_change(20, fill_method=None).values[:, None], close.shape[1], 1),
