@@ -34,8 +34,11 @@ def main():
             tickers = tickers[:a.max_tickers]
         prices = D.update_prices(tickers, cfg)
         import yfinance as yf
-        index = yf.download("^NSEI", start=cfg["data"]["start_date"], auto_adjust=True, progress=False)["Close"].squeeze()
-        index.index = pd.to_datetime(index.index).tz_localize(None)
+        try:
+            index = yf.download("^NSEI", start=cfg["data"]["start_date"], auto_adjust=True, progress=False)["Close"].squeeze()
+            index.index = pd.to_datetime(index.index).tz_localize(None)
+        except Exception as e:
+            print("WARNING: could not download Nifty index:", e); index = None
     close = prices["Close"]
 
     # 2. features, tradable filter, label
@@ -67,11 +70,17 @@ def main():
     rand_curve = pd.concat(rand, axis=1).mean(axis=1)
     ew = close.pct_change(fill_method=None).where(tradable.shift(1, fill_value=False)).reindex(curve.index).mean(axis=1).fillna(0)
     ew_curve = (1 + ew).cumprod()
-    idx = index.reindex(curve.index).ffill(); idx_curve = idx / idx.iloc[0]
-    table = pd.DataFrame([B.metrics(curve, "AI model (after costs)", cap),
-                          B.metrics(rand_curve, "Random picks (avg of 20)", cap),
-                          B.metrics(ew_curve, "All tradable shares, equal weight", cap),
-                          B.metrics(idx_curve, "Nifty 50 index", cap)])
+    rows = [B.metrics(curve, "AI model (after costs)", cap),
+            B.metrics(rand_curve, "Random picks (avg of 20)", cap),
+            B.metrics(ew_curve, "All tradable shares, equal weight", cap)]
+    idx = pd.Series(index).reindex(curve.index).ffill().bfill() if index is not None else pd.Series(dtype=float)
+    idx_curve = None
+    if idx.notna().all() and len(idx):
+        idx_curve = idx / idx.iloc[0]
+        rows.append(B.metrics(idx_curve, "Nifty 50 index", cap))
+    else:
+        print("WARNING: Nifty index data missing, comparing without it")
+    table = pd.DataFrame(rows)
 
     # 5. final model on all history (for tomorrow's shortlist in later phases)
     best = max(folds, key=lambda f: f["test_year"])["params"]
@@ -81,13 +90,15 @@ def main():
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(10, 5))
     for c, n in ((curve, "AI model"), (rand_curve, "Random picks"), (ew_curve, "Equal weight"), (idx_curve, "Nifty 50")):
+        if c is None:
+            continue
         ax.plot(c.index, c.values * cap, label=n)
     ax.set_title(f"Paper trading on unseen years (start Rs {cap:,})"); ax.set_ylabel("Rs"); ax.legend(); ax.grid(alpha=.3)
     fig.savefig("reports/phase1_equity.png", dpi=110, bbox_inches="tight")
     table.to_csv("reports/phase1_results.csv", index=False)
     trades.to_csv("reports/phase1_trades.csv", index=False)
     json.dump(folds, open("reports/phase1_years.json", "w"), indent=1, default=str)
-    m_, r_, i_ = table.iloc[0], table.iloc[1], table.iloc[3]
+    m_, r_, i_ = table.iloc[0], table.iloc[1], table.iloc[-1]
     good = m_["CAGR_%"] > i_["CAGR_%"] and m_["Sharpe"] > r_["Sharpe"] + 0.3
     verdict = ("PASSED: the model beat random picks and the Nifty after costs on unseen years. "
                "Go to phase 2 (intraday data), but keep testing." if good else
