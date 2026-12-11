@@ -1,14 +1,30 @@
-"""Phase 1: download all NSE + BSE prices, train the daily ranker, test it on unseen years, write a report.
+"""Phase 1: download all NSE + BSE prices (+ market mood), train the daily ranker, test it on unseen years, write a report.
 
 Run:  python -m src.run_phase1            (real data, needs internet)
       python -m src.run_phase1 --synthetic (fake market, for testing the code)
 """
-import os, sys, json, time, argparse
+import os, json, time, argparse
 import numpy as np
 import pandas as pd
 import yaml
 
 from src import data as D, features as F, backtest as B, model as M
+
+
+def evaluate(name, feats, close, tradable, fwd_rel, cfg, shuffle=False):
+    """Train year by year on one feature set, paper trade the unseen years."""
+    print(f"\n=== {name}: {len(feats)} features ===")
+    panel = F.to_panel(feats, tradable, fwd_rel).dropna(subset=["ret_20", "vol_20"])
+    if shuffle:
+        panel["y"] = panel.groupby(level="date")["y"].transform(lambda s: s.sample(frac=1, random_state=1).values)
+    FEATS = list(feats.keys())
+    print(f"Tradable rows: {len(panel):,}")
+    scores, folds = M.walk_forward(panel, FEATS, cfg)
+    score = scores.unstack("ticker").reindex(columns=close.columns)
+    start, end = score.index.min(), score.index.max()
+    curve, trades, turn = B.paper_trade(score, close, tradable, cfg, start, end)
+    return {"name": name, "panel": panel, "FEATS": FEATS, "score": score, "folds": folds,
+            "curve": curve, "trades": trades, "turn": turn, "start": start, "end": end}
 
 
 def main():
@@ -18,6 +34,7 @@ def main():
     ap.add_argument("--max-tickers", type=int, default=0, help="limit shares (quick trial)")
     a = ap.parse_args()
     cfg = yaml.safe_load(open("config.yaml"))
+    fcfg = cfg.get("features", {})
     np.random.seed(cfg["seed"])
     os.makedirs("reports", exist_ok=True); os.makedirs("data", exist_ok=True)
     T0 = time.time()
@@ -25,6 +42,7 @@ def main():
     # 1. data
     if a.synthetic:
         prices, index = D.synthetic_prices()
+        market = D.synthetic_market(index) if fcfg.get("market_mood") else pd.DataFrame()
         print("Synthetic market:", prices["Close"].shape[1], "shares")
     else:
         from src import universe as U
@@ -33,86 +51,94 @@ def main():
         if a.max_tickers:
             tickers = tickers[:a.max_tickers]
         prices = D.update_prices(tickers, cfg)
-        import yfinance as yf
-        try:
-            index = yf.download("^NSEI", start=cfg["data"]["start_date"], auto_adjust=True, progress=False)["Close"].squeeze()
-            index.index = pd.to_datetime(index.index).tz_localize(None)
-        except Exception as e:
-            print("WARNING: could not download Nifty index:", e); index = None
+        market = D.download_market(cfg)
+        index = market["nifty"] if "nifty" in market else None
     close = prices["Close"]
 
     # 2. features, tradable filter, label
     tradable = F.tradable_mask(prices, cfg)
-    feats = F.build_features(prices, index)
+    base = F.build_features(prices, index)
     H = cfg["model"]["horizon_days"]
-    fwd = close.shift(-H) / close - 1
-    fwd = fwd.where(tradable)
+    fwd = (close.shift(-H) / close - 1).where(tradable)
     fwd_rel = fwd.sub(fwd.mean(axis=1), axis=0)          # beat the average tradable share
-    panel = F.to_panel(feats, tradable, fwd_rel)
-    FEATS = list(feats.keys())
-    panel = panel.dropna(subset=["ret_20", "vol_20"])
-    if a.shuffle_labels:
-        panel["y"] = panel.groupby(level="date")["y"].transform(lambda s: s.sample(frac=1, random_state=1).values)
-    print(f"Tradable rows: {len(panel):,} | avg tradable shares per day: {tradable.sum(axis=1).mean():.0f} | features: {len(FEATS)}")
+    print(f"Shares: {close.shape[1]:,} | avg tradable per day: {tradable.sum(axis=1).mean():.0f}")
 
-    # 3. learn year by year and score unseen years
-    scores, folds = M.walk_forward(panel, FEATS, cfg)
-    score = scores.unstack("ticker").reindex(columns=close.columns)
-    start, end = score.index.min(), score.index.max()
+    runs = []
+    if fcfg.get("market_mood") and len(market):
+        if fcfg.get("compare_with_price_only", True):
+            runs.append(evaluate("Price only", base, close, tradable, fwd_rel, cfg, a.shuffle_labels))
+        runs.append(evaluate("Price + market mood", {**base, **F.market_features(market, close)},
+                             close, tradable, fwd_rel, cfg, a.shuffle_labels))
+    else:
+        runs.append(evaluate("Price only", base, close, tradable, fwd_rel, cfg, a.shuffle_labels))
 
-    # 4. paper trade + comparisons
+    # 3. comparisons on the same unseen period
     cap = cfg["backtest"]["capital"]
-    curve, trades, turn = B.paper_trade(score, close, tradable, cfg, start, end)
+    start, end = runs[-1]["start"], runs[-1]["end"]
+    ref = runs[-1]["score"]
     rng = np.random.RandomState(cfg["seed"]); rand = []
     for _ in range(20):
-        rs = pd.DataFrame(rng.rand(*score.shape), index=score.index, columns=score.columns)
+        rs = pd.DataFrame(rng.rand(*ref.shape), index=ref.index, columns=ref.columns)
         rand.append(B.paper_trade(rs, close, tradable, cfg, start, end)[0])
     rand_curve = pd.concat(rand, axis=1).mean(axis=1)
-    ew = close.pct_change(fill_method=None).where(tradable.shift(1, fill_value=False)).reindex(curve.index).mean(axis=1).fillna(0)
+    dates = runs[-1]["curve"].index
+    ew = close.pct_change(fill_method=None).where(tradable.shift(1, fill_value=False)).reindex(dates).mean(axis=1).fillna(0)
     ew_curve = (1 + ew).cumprod()
-    rows = [B.metrics(curve, "AI model (after costs)", cap),
-            B.metrics(rand_curve, "Random picks (avg of 20)", cap),
-            B.metrics(ew_curve, "All tradable shares, equal weight", cap)]
-    idx = pd.Series(index).reindex(curve.index).ffill().bfill() if index is not None else pd.Series(dtype=float)
+    rows = [B.metrics(r["curve"], f"AI model - {r['name']} (after costs)", cap) for r in runs]
+    rows += [B.metrics(rand_curve, "Random picks (avg of 20)", cap),
+             B.metrics(ew_curve, "All tradable shares, equal weight (no costs)", cap)]
     idx_curve = None
-    if idx.notna().all() and len(idx):
-        idx_curve = idx / idx.iloc[0]
-        rows.append(B.metrics(idx_curve, "Nifty 50 index", cap))
-    else:
-        print("WARNING: Nifty index data missing, comparing without it")
+    if index is not None and len(index):
+        idx = pd.Series(index).reindex(dates).ffill().bfill()
+        if idx.notna().all():
+            idx_curve = idx / idx.iloc[0]
+            rows.append(B.metrics(idx_curve, "Nifty 50 index", cap))
     table = pd.DataFrame(rows)
 
-    # 5. final model on all history (for tomorrow's shortlist in later phases)
-    best = max(folds, key=lambda f: f["test_year"])["params"]
-    _, imp = M.train_final(panel, FEATS, best, cfg)
+    # 4. pick the best feature set by average unseen-year IC; train final model on all history
+    def avg_ic(r):
+        return float(np.nanmean([f["test_IC"] for f in r["folds"]]))
+    best = max(runs, key=avg_ic)
+    params = max(best["folds"], key=lambda f: f["test_year"])["params"]
+    _, imp = M.train_final(best["panel"], best["FEATS"], params, cfg)
+    json.dump({"feature_set": best["name"], "features": best["FEATS"], "params": params},
+              open("models/daily_ranker_info.json", "w"), indent=1, default=str)
 
-    # 6. report
+    # 5. report
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(10, 5))
-    for c, n in ((curve, "AI model"), (rand_curve, "Random picks"), (ew_curve, "Equal weight"), (idx_curve, "Nifty 50")):
-        if c is None:
-            continue
-        ax.plot(c.index, c.values * cap, label=n)
+    for r in runs:
+        ax.plot(r["curve"].index, r["curve"].values * cap, label=f"AI: {r['name']}")
+    for c, n in ((rand_curve, "Random picks"), (ew_curve, "Equal weight"), (idx_curve, "Nifty 50")):
+        if c is not None:
+            ax.plot(c.index, c.values * cap, label=n, alpha=.7)
     ax.set_title(f"Paper trading on unseen years (start Rs {cap:,})"); ax.set_ylabel("Rs"); ax.legend(); ax.grid(alpha=.3)
     fig.savefig("reports/phase1_equity.png", dpi=110, bbox_inches="tight")
     table.to_csv("reports/phase1_results.csv", index=False)
-    trades.to_csv("reports/phase1_trades.csv", index=False)
-    json.dump(folds, open("reports/phase1_years.json", "w"), indent=1, default=str)
-    m_, r_, i_ = table.iloc[0], table.iloc[1], table.iloc[-1]
-    good = m_["CAGR_%"] > i_["CAGR_%"] and m_["Sharpe"] > r_["Sharpe"] + 0.3
-    verdict = ("PASSED: the model beat random picks and the Nifty after costs on unseen years. "
-               "Go to phase 2 (intraday data), but keep testing." if good else
-               "NOT PASSED: the model did not clearly beat random picks and the Nifty after costs. "
-               "Improve features/settings before trading it live.")
-    yrs = max((curve.index[-1] - curve.index[0]).days / 365.25, 1)
+    best["trades"].to_csv("reports/phase1_trades.csv", index=False)
+    json.dump({r["name"]: r["folds"] for r in runs}, open("reports/phase1_years.json", "w"), indent=1, default=str)
+
+    m_ = B.metrics(best["curve"], "best", cap)
+    ew_m = B.metrics(ew_curve, "ew", cap); r_m = B.metrics(rand_curve, "rand", cap)
+    good = m_["CAGR_%"] > ew_m["CAGR_%"] and m_["Sharpe"] > ew_m["Sharpe"] and m_["Sharpe"] > r_m["Sharpe"] + 0.3
+    verdict = (f"PASSED: '{best['name']}' beat random picks AND buying all tradable shares equally, after costs, on unseen years."
+               if good else
+               f"NOT YET: '{best['name']}' did not beat buying all tradable shares equally after costs. "
+               "It needs better data or lower trading before going live.")
+    yrs = max((dates[-1] - dates[0]).days / 365.25, 1)
+    ic_table = pd.DataFrame({r["name"]: {f["test_year"]: f["test_IC"] for f in r["folds"]} for r in runs})
+    ic_table.index.name = "unseen year"
     md = [f"# Phase 1 report - daily ranker ({'SYNTHETIC test data' if a.synthetic else 'real NSE + BSE data'})", "",
           f"Shares in study: {close.shape[1]:,} | avg tradable per day: {tradable.sum(axis=1).mean():.0f} | "
-          f"test period: {start.date()} to {end.date()}", "",
+          f"test period: {start.date()} to {end.date()} | holding {cfg['backtest']['top_k']} shares, "
+          f"kept while in top {cfg['backtest'].get('keep_rank', cfg['backtest']['top_k'])}", "",
           table.to_markdown(index=False), "",
-          f"Average yearly turnover: {turn / yrs:.1f}x the portfolio", "",
-          "## Year by year (IC = how well scores matched reality; above 0.02 is useful)", "",
-          pd.DataFrame(folds).drop(columns="params").to_markdown(index=False), "",
-          "## What the model looks at most", "", imp.head(10).round(0).to_markdown(), "",
+          "## Trading activity", "",
+          "\n".join(f"- {r['name']}: portfolio turned over {r['turn']/yrs:.1f}x a year" for r in runs), "",
+          "## How well scores matched reality on unseen years (IC; above 0.02 is useful)", "",
+          ic_table.round(4).to_markdown(), "",
+          "Average: " + ", ".join(f"{r['name']} {avg_ic(r):.4f}" for r in runs), "",
+          f"## What the chosen model ({best['name']}) looks at most", "", imp.head(12).round(0).to_markdown(), "",
           f"## Verdict\n\n{verdict}", "",
           "_Simulation only. Past paper results do not promise future profit._",
           f"\nRun time: {(time.time()-T0)/60:.1f} min"]
