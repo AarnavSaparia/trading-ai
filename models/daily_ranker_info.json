@@ -1,5 +1,5 @@
 {
- "feature_set": "Price + market mood + F&O",
+ "feature_set": "Price + F&O",
  "features": [
   "ret_1",
   "ret_5",
@@ -23,41 +23,6 @@
   "vol_20_rank",
   "log_value_rank",
   "mkt_ret_20",
-  "mkt_nifty_ret1",
-  "mkt_nifty_ret5",
-  "mkt_nifty_ret20",
-  "mkt_nifty_z60",
-  "mkt_india_vix_ret1",
-  "mkt_india_vix_ret5",
-  "mkt_india_vix_ret20",
-  "mkt_india_vix_z60",
-  "mkt_sp500_ret1",
-  "mkt_sp500_ret5",
-  "mkt_sp500_ret20",
-  "mkt_sp500_z60",
-  "mkt_nasdaq_ret1",
-  "mkt_nasdaq_ret5",
-  "mkt_nasdaq_ret20",
-  "mkt_nasdaq_z60",
-  "mkt_crude_ret1",
-  "mkt_crude_ret5",
-  "mkt_crude_ret20",
-  "mkt_crude_z60",
-  "mkt_usdinr_ret1",
-  "mkt_usdinr_ret5",
-  "mkt_usdinr_ret20",
-  "mkt_usdinr_z60",
-  "mkt_us10y_ret1",
-  "mkt_us10y_ret5",
-  "mkt_us10y_ret20",
-  "mkt_us10y_z60",
-  "mkt_gold_ret1",
-  "mkt_gold_ret5",
-  "mkt_gold_ret20",
-  "mkt_gold_z60",
-  "breadth_up",
-  "breadth_up_10",
-  "breadth_ma200",
   "fo_oi_chg5",
   "fo_oi_chg20",
   "fo_basis",
@@ -68,12 +33,54 @@
   "fo_nifty_pcr_z60",
   "fo_nifty_oi_chg5"
  ],
- "params": {
-  "n_estimators": 500,
-  "learning_rate": 0.02,
-  "num_leaves": 63,
-  "min_child_samples": 500,
-  "reg_lambda": 0.0,
-  "colsample_bytree": 0.8
- }
+ "params": [
+  {
+   "n_estimators": 150,
+   "learning_rate": 0.05,
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 1.0
+  },
+  {
+   "n_estimators": 150,
+   "learning_rate": 0.05,
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 1.0
+  },
+  {
+   "n_estimators": 150,
+   "learning_rate": 0.05,
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 1.0
+  },
+  {
+   "n_estimators": 150,
+   "learning_rate": 0.05,
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 1.0
+  },
+  {
+   "n_estimators": 150,
+   "learning_rate": 0.05,
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 1.0
+  }
+ ],
+ "model_files": [
+  "models/daily_ranker.txt",
+  "models/daily_ranker_1.txt",
+  "models/daily_ranker_2.txt",
+  "models/daily_ranker_3.txt",
+  "models/daily_ranker_4.txt"
+ ],
+ "best_split": "risk"
 }
