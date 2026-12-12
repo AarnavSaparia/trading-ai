@@ -131,6 +131,8 @@ def main():
             sets.append(("Price + delivery", price_feats + dl_feats))
         if use_mood and use_fo:
             sets.append(("Price + market mood + F&O", price_feats + mood_feats + fo_feats))
+    if extra and use_fo and base_name != "Price + F&O":     # the smaller set that won before stays in the race
+        sets.append(("Price + F&O", price_feats + fo_feats))
     sets.append((base_name, base))
     for n, fs in extra:                                 # each new data group added to the base on its own
         sets.append((f"{base_name} + {n}", base + fs))
