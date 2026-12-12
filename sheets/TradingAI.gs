@@ -161,6 +161,7 @@ function buildAll() {
   buildMaster_();
   buildShare_();
   buildOverview_();
+  addLearningBox();
 
   // order, hide raw tabs, remove the default empty sheet
   var order = ['Overview', 'Holdings', 'Trade History', 'Share Lookup', 'Master Report', 'Daily Performance', 'Settings',
@@ -508,4 +509,30 @@ function buildOverview_() {
     .setOption('title', 'Unrealised P&L by share').setOption('legend', {position: 'none'}).setOption('colors', ['#2f5597'])
     .setOption('height', 300).setOption('width', 420).setPosition(22, 11, 0, 0).build();
   sh.insertChart(pl);
+}
+
+// "AI learning check" box on the Overview (safe to run on its own: it only writes rows 46-53 of Overview)
+function addLearningBox() {
+  var sh = SpreadsheetApp.getActive().getSheetByName('Overview');
+  if (!sh) return;
+  var A = 'Account_Raw!A:B';
+  var v = function (key) { return 'VLOOKUP("' + key + '",' + A + ',2,0)'; };
+  sh.getRange('B46:D53').clear();
+  sh.getRange('B46').setValue('AI learning check').setFontWeight('bold').setFontColor('white').setBackground(C.navy);
+  sh.getRange('C46:D46').setBackground(C.navy);
+  var rows = [
+    ['Status', '=IFERROR(' + v('learning_status') + ',"Starts after the first live picks")', 'General'],
+    ['Days of results checked', '=IFERROR(VALUE(' + v('live_days_measured') + '),0)', '0'],
+    ['Skill (IC, last 60 days; 0.02+ is good)', '=IFERROR(VALUE(' + v('live_skill_ic') + '),"-")', '0.000;[Red]-0.000'],
+    ['Top 10 vs market, per 5 days', '=IFERROR(VALUE(' + v('live_top10_vs_market_%') + ')/100,"-")', PCT],
+    ['Model last re-learned', '=IFERROR(IF(' + v('model_retrained_on') + '="","Phase 1",' + v('model_retrained_on') + '),"-")', 'dd-mmm-yyyy'],
+    ['Model data set', '=IFERROR(' + v('model') + ',"-")', 'General']];
+  rows.forEach(function (r, i) {
+    sh.getRange(47 + i, 2).setValue(r[0]);
+    sh.getRange(47 + i, 3).setFormula(r[1]).setNumberFormat(r[2]).setFontWeight('bold').setHorizontalAlignment('right');
+  });
+  sh.getRange('C47:D47').merge().setHorizontalAlignment('left').setWrap(true);
+  pnlColours_(sh, 'C49:C50');
+  sh.getRange('B53').setValue('Checks its own picks every day, re-learns every Saturday, full new model search every quarter or if skill is lost.')
+    .setFontStyle('italic').setFontColor('#777777');
 }
