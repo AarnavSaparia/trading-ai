@@ -1,0 +1,41 @@
+{
+ "features": [
+  "ret_open",
+  "r1",
+  "r3",
+  "r6",
+  "r12",
+  "dist_vwap",
+  "pos_range",
+  "tod",
+  "vol_frac",
+  "range_so_far",
+  "gap",
+  "prev_ret",
+  "prev_range",
+  "mkt_ret_open",
+  "rel_mkt",
+  "mkt_r3"
+ ],
+ "thresholds": {
+  "buy": 0.0014540414701709847,
+  "sell": 0.007252706011391436
+ },
+ "test": {
+  "buy": {
+   "threshold": 0.0014540414701709847,
+   "train_saving_bp": 3.24,
+   "unseen_saving_bp": -9.65,
+   "share_of_trades_done_early": 0.841
+  },
+  "sell": {
+   "threshold": 0.007252706011391436,
+   "train_saving_bp": 11.03,
+   "unseen_saving_bp": 2.01,
+   "share_of_trades_done_early": 0.091
+  }
+ },
+ "unseen_IC": 0.005104809369739067,
+ "train_days": 35,
+ "test_days": 24
+}
