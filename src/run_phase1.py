@@ -134,9 +134,10 @@ def main():
     def avg_ic(r):
         return float(np.nanmean([f["test_IC"] for f in r["folds"]]))
     best = max(runs, key=avg_ic)
-    params = max(best["folds"], key=lambda f: f["test_year"])["params"]
-    _, imp = M.train_final(panel, best["FEATS"], params, cfg)
-    json.dump({"feature_set": best["name"], "features": best["FEATS"], "params": params},
+    last_fold = max(best["folds"], key=lambda f: f["test_year"])
+    params = last_fold.get("params_list") or [last_fold["params"]]
+    files, imp = M.train_final(panel, best["FEATS"], params, cfg)
+    json.dump({"feature_set": best["name"], "features": best["FEATS"], "params": params, "model_files": files},
               open("models/daily_ranker_info.json", "w"), indent=1, default=str)
 
     # 4b. realistic account for the chosen model: whole shares, costs, 20% short-term gains tax, 4 ways to split money
