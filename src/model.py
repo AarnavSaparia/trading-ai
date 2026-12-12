@@ -21,6 +21,21 @@ def daily_ic(pred, y, dates):
     return float(df.groupby("d").apply(lambda g: g["p"].corr(g["y"], method="spearman"), include_groups=False).mean())
 
 
+def ensemble_params(tried_list, n):
+    """The n best settings found (repeat the best ones if fewer were tried). Each gets its own random seed."""
+    ps = [p for p, _ in tried_list[:max(n, 1)]]
+    while len(ps) < n:
+        ps.append(ps[len(ps) % max(len(tried_list), 1)])
+    return ps
+
+
+def average_ranks(preds, index):
+    """Average several models: turn each model's scores into within-day ranks (0..1), then average."""
+    dates = index.get_level_values("date")
+    rk = [pd.Series(p, index=index).groupby(dates).rank(pct=True) for p in preds]
+    return sum(rk) / len(rk) if len(rk) > 1 else pd.Series(preds[0], index=index)
+
+
 def walk_forward(panel, feats, cfg, log=print, budget_minutes=None):
     m = cfg["model"]; seed = cfg["seed"]; rng = random.Random(seed)
     H = m["horizon_days"]
@@ -39,33 +54,45 @@ def walk_forward(panel, feats, cfg, log=print, budget_minutes=None):
             continue
         cols = list(feats) + ["y"]
         d_tr = panel.loc[tr, cols].dropna(subset=["y"]); d_va = panel.loc[va, cols].dropna(subset=["y"])
-        best, best_ic, tried = None, -9.0, 0
+        tried_list, tried = [], 0
         while True:
             p = sample_params(rng)
             mdl = make(p, seed).fit(d_tr[feats], d_tr["y"])
             ic = daily_ic(mdl.predict(d_va[feats]), d_va["y"].values, d_va.index.get_level_values("date"))
             tried += 1
-            if ic > best_ic:
-                best, best_ic = p, ic
+            if p not in [q for q, _ in tried_list]:
+                tried_list.append((p, ic))
             if time.time() > fold_end or tried >= m["max_settings_per_year"]:
                 break
+        tried_list.sort(key=lambda t: -t[1])
+        best, best_ic = tried_list[0]
+        plist = ensemble_params(tried_list, m.get("ensemble", 1))
         d_fit = pd.concat([d_tr, d_va]); del d_tr, d_va
-        final = make(best, seed).fit(d_fit[feats], d_fit["y"]); del d_fit
         d_te = panel.loc[te, cols]
-        scores.append(pd.Series(final.predict(d_te[feats]), index=d_te.index))
+        preds = [make(pp, seed + i).fit(d_fit[feats], d_fit["y"]).predict(d_te[feats]) for i, pp in enumerate(plist)]
+        del d_fit
+        scores.append(average_ranks(preds, d_te.index))
         test_ic = daily_ic(scores[-1].values, d_te["y"].values, d_te.index.get_level_values("date")) if d_te["y"].notna().any() else float("nan")
         folds.append({"test_year": ty, "settings_tried": tried, "validation_IC": round(best_ic, 4),
-                      "test_IC": round(test_ic, 4), "params": best})
+                      "test_IC": round(test_ic, 4), "params": best, "params_list": plist})
         log(f"  {ty}: tried {tried} settings | validation IC {best_ic:.4f} | unseen-year IC {test_ic:.4f}")
     return pd.concat(scores), folds
 
 
 def train_final(panel, feats, params, cfg, path="models/daily_ranker.txt"):
-    """Model trained on ALL history, used for tomorrow's real shortlist."""
-    import os
+    """Model(s) trained on ALL history, used for tomorrow's real shortlist.
+    params may be one settings dict or a list (ensemble). Returns (list of saved files, importance)."""
+    import os, glob
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    plist = params if isinstance(params, list) else [params]
+    for old in glob.glob(path.replace(".txt", "_*.txt")):
+        os.remove(old)
     d = panel.loc[:, list(feats) + ["y"]].dropna(subset=["y"])
-    mdl = make(params, cfg["seed"]).fit(d[feats], d["y"])
-    mdl.booster_.save_model(path)
-    imp = pd.Series(mdl.booster_.feature_importance("gain"), index=feats).sort_values(ascending=False)
-    return mdl, imp
+    files, imp = [], None
+    for i, p in enumerate(plist):
+        mdl = make(p, cfg["seed"] + i).fit(d[feats], d["y"])
+        f = path if i == 0 else path.replace(".txt", f"_{i}.txt")
+        mdl.booster_.save_model(f); files.append(f)
+        g = pd.Series(mdl.booster_.feature_importance("gain"), index=feats)
+        imp = g if imp is None else imp + g
+    return files, (imp / len(plist)).sort_values(ascending=False)
