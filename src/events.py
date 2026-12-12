@@ -175,7 +175,7 @@ def download(start="2012-01-01", days=None, pause=0.6, step_days=30):
         path = os.path.join(OUT, f"{kind}.parquet")
         old = pd.read_parquet(path) if os.path.exists(path) else pd.DataFrame()
         if not days and len(old) and "ticker" in old and kind in ("results", "actions") and \
-                (not old["ticker"].astype(str).str.endswith(".NS").any() or (kind == "results" and len(old) < 20000)):
+                not old["ticker"].astype(str).str.endswith(".NS").any():
             print(f"  {kind}: saved file looks incomplete (old download) - fetching again from {start}")
             old = pd.DataFrame()
         a0 = first
