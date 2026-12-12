@@ -1,6 +1,8 @@
 strategy,final_value_rs,total_return_%,CAGR_%,Sharpe,max_drawdown_%
-AI model - Price only (after costs),134503,169.0,11.8,0.8,-31.6
-AI model - Price + market mood (after costs),186689,273.4,16.0,0.98,-29.9
-Random picks (avg of 20),37626,-24.7,-3.1,-0.18,-51.3
-"All tradable shares, equal weight (no costs)",156236,212.5,13.699999809265137,0.74,-54.6
+AI model - Price only (after costs),111593,123.2,9.4,0.65,-38.2
+AI model - Price + market mood (after costs),159399,218.8,13.9,0.9,-27.6
+AI model - Price + F&O (after costs),112193,124.4,9.5,0.66,-32.3
+AI model - Price + market mood + F&O (after costs),179127,258.3,15.4,0.96,-26.7
+Random picks (avg of 20),40522,-19.0,-2.3,-0.12,-49.0
+"All tradable shares, equal weight (no costs)",156232,212.5,13.699999809265137,0.74,-54.6
 Nifty 50 index,123629,147.3,10.7,0.68,-38.4

@@ -1,5 +1,5 @@
 {
- "feature_set": "Price + market mood",
+ "feature_set": "Price + market mood + F&O",
  "features": [
   "ret_1",
   "ret_5",
@@ -57,14 +57,23 @@
   "mkt_gold_z60",
   "breadth_up",
   "breadth_up_10",
-  "breadth_ma200"
+  "breadth_ma200",
+  "fo_oi_chg5",
+  "fo_oi_chg20",
+  "fo_basis",
+  "fo_pcr",
+  "fo_pcr_chg5",
+  "fo_buildup",
+  "fo_nifty_pcr",
+  "fo_nifty_pcr_z60",
+  "fo_nifty_oi_chg5"
  ],
  "params": {
-  "n_estimators": 150,
-  "learning_rate": 0.1,
+  "n_estimators": 500,
+  "learning_rate": 0.02,
   "num_leaves": 63,
   "min_child_samples": 500,
-  "reg_lambda": 1.0,
-  "colsample_bytree": 0.6
+  "reg_lambda": 0.0,
+  "colsample_bytree": 0.8
  }
 }

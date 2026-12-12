@@ -3,8 +3,8 @@
   {
    "test_year": 2018,
    "settings_tried": 12,
-   "validation_IC": 0.072,
-   "test_IC": 0.075,
+   "validation_IC": 0.0733,
+   "test_IC": 0.0752,
    "params": {
     "n_estimators": 150,
     "learning_rate": 0.02,
@@ -17,8 +17,8 @@
   {
    "test_year": 2019,
    "settings_tried": 12,
-   "validation_IC": 0.0817,
-   "test_IC": 0.0698,
+   "validation_IC": 0.0861,
+   "test_IC": 0.0672,
    "params": {
     "n_estimators": 150,
     "learning_rate": 0.05,
@@ -31,22 +31,22 @@
   {
    "test_year": 2020,
    "settings_tried": 12,
-   "validation_IC": 0.0949,
-   "test_IC": 0.0807,
+   "validation_IC": 0.0983,
+   "test_IC": 0.0918,
    "params": {
     "n_estimators": 150,
     "learning_rate": 0.02,
-    "num_leaves": 15,
-    "min_child_samples": 1000,
-    "reg_lambda": 0.0,
+    "num_leaves": 63,
+    "min_child_samples": 200,
+    "reg_lambda": 10.0,
     "colsample_bytree": 0.6
    }
   },
   {
    "test_year": 2021,
    "settings_tried": 12,
-   "validation_IC": 0.093,
-   "test_IC": 0.0654,
+   "validation_IC": 0.0978,
+   "test_IC": 0.0656,
    "params": {
     "n_estimators": 300,
     "learning_rate": 0.02,
@@ -59,22 +59,22 @@
   {
    "test_year": 2022,
    "settings_tried": 12,
-   "validation_IC": 0.0835,
-   "test_IC": 0.0805,
+   "validation_IC": 0.0802,
+   "test_IC": 0.0822,
    "params": {
     "n_estimators": 150,
     "learning_rate": 0.05,
     "num_leaves": 15,
     "min_child_samples": 500,
-    "reg_lambda": 10.0,
+    "reg_lambda": 0.0,
     "colsample_bytree": 0.8
    }
   },
   {
    "test_year": 2023,
    "settings_tried": 12,
-   "validation_IC": 0.0762,
-   "test_IC": 0.0581,
+   "validation_IC": 0.0736,
+   "test_IC": 0.0617,
    "params": {
     "n_estimators": 150,
     "learning_rate": 0.1,
@@ -87,12 +87,12 @@
   {
    "test_year": 2024,
    "settings_tried": 12,
-   "validation_IC": 0.0669,
-   "test_IC": -0.0007,
+   "validation_IC": 0.0671,
+   "test_IC": 0.0039,
    "params": {
-    "n_estimators": 150,
-    "learning_rate": 0.05,
-    "num_leaves": 31,
+    "n_estimators": 300,
+    "learning_rate": 0.1,
+    "num_leaves": 15,
     "min_child_samples": 1000,
     "reg_lambda": 10.0,
     "colsample_bytree": 0.8
@@ -101,8 +101,8 @@
   {
    "test_year": 2025,
    "settings_tried": 12,
-   "validation_IC": -0.0054,
-   "test_IC": 0.0659,
+   "validation_IC": -0.0059,
+   "test_IC": 0.0638,
    "params": {
     "n_estimators": 500,
     "learning_rate": 0.05,
@@ -115,14 +115,14 @@
   {
    "test_year": 2026,
    "settings_tried": 12,
-   "validation_IC": 0.0787,
-   "test_IC": 0.0094,
+   "validation_IC": 0.0815,
+   "test_IC": -0.0202,
    "params": {
-    "n_estimators": 150,
-    "learning_rate": 0.05,
-    "num_leaves": 31,
-    "min_child_samples": 200,
-    "reg_lambda": 0.0,
+    "n_estimators": 300,
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 1000,
+    "reg_lambda": 1.0,
     "colsample_bytree": 0.6
    }
   }
@@ -131,13 +131,13 @@
   {
    "test_year": 2018,
    "settings_tried": 12,
-   "validation_IC": 0.0853,
-   "test_IC": 0.0768,
+   "validation_IC": 0.0857,
+   "test_IC": 0.0823,
    "params": {
     "n_estimators": 500,
     "learning_rate": 0.02,
     "num_leaves": 31,
-    "min_child_samples": 1000,
+    "min_child_samples": 500,
     "reg_lambda": 0.0,
     "colsample_bytree": 1.0
    }
@@ -145,22 +145,22 @@
   {
    "test_year": 2019,
    "settings_tried": 12,
-   "validation_IC": 0.0918,
-   "test_IC": 0.0692,
+   "validation_IC": 0.0912,
+   "test_IC": 0.0612,
    "params": {
-    "n_estimators": 500,
-    "learning_rate": 0.05,
+    "n_estimators": 150,
+    "learning_rate": 0.1,
     "num_leaves": 15,
     "min_child_samples": 500,
     "reg_lambda": 1.0,
-    "colsample_bytree": 0.6
+    "colsample_bytree": 0.8
    }
   },
   {
    "test_year": 2020,
    "settings_tried": 12,
-   "validation_IC": 0.0985,
-   "test_IC": 0.0684,
+   "validation_IC": 0.1046,
+   "test_IC": 0.0667,
    "params": {
     "n_estimators": 150,
     "learning_rate": 0.02,
@@ -174,7 +174,7 @@
    "test_year": 2021,
    "settings_tried": 12,
    "validation_IC": 0.0966,
-   "test_IC": 0.0551,
+   "test_IC": 0.052,
    "params": {
     "n_estimators": 500,
     "learning_rate": 0.02,
@@ -187,8 +187,8 @@
   {
    "test_year": 2022,
    "settings_tried": 12,
-   "validation_IC": 0.0645,
-   "test_IC": 0.0828,
+   "validation_IC": 0.0673,
+   "test_IC": 0.0864,
    "params": {
     "n_estimators": 500,
     "learning_rate": 0.02,
@@ -201,10 +201,110 @@
   {
    "test_year": 2023,
    "settings_tried": 12,
-   "validation_IC": 0.0798,
-   "test_IC": 0.0562,
+   "validation_IC": 0.073,
+   "test_IC": 0.0541,
+   "params": {
+    "n_estimators": 500,
+    "learning_rate": 0.02,
+    "num_leaves": 15,
+    "min_child_samples": 200,
+    "reg_lambda": 1.0,
+    "colsample_bytree": 0.6
+   }
+  },
+  {
+   "test_year": 2024,
+   "settings_tried": 12,
+   "validation_IC": 0.0695,
+   "test_IC": 0.0532,
    "params": {
     "n_estimators": 150,
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "min_child_samples": 500,
+    "reg_lambda": 1.0,
+    "colsample_bytree": 1.0
+   }
+  },
+  {
+   "test_year": 2025,
+   "settings_tried": 12,
+   "validation_IC": 0.0285,
+   "test_IC": 0.0547,
+   "params": {
+    "n_estimators": 500,
+    "learning_rate": 0.02,
+    "num_leaves": 15,
+    "min_child_samples": 500,
+    "reg_lambda": 0.0,
+    "colsample_bytree": 0.8
+   }
+  },
+  {
+   "test_year": 2026,
+   "settings_tried": 12,
+   "validation_IC": 0.0756,
+   "test_IC": -0.0248,
+   "params": {
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_child_samples": 1000,
+    "reg_lambda": 1.0,
+    "colsample_bytree": 0.6
+   }
+  }
+ ],
+ "Price + F&O": [
+  {
+   "test_year": 2018,
+   "settings_tried": 12,
+   "validation_IC": 0.0734,
+   "test_IC": 0.0674,
+   "params": {
+    "n_estimators": 150,
+    "learning_rate": 0.02,
+    "num_leaves": 15,
+    "min_child_samples": 500,
+    "reg_lambda": 1.0,
+    "colsample_bytree": 0.6
+   }
+  },
+  {
+   "test_year": 2019,
+   "settings_tried": 12,
+   "validation_IC": 0.0805,
+   "test_IC": 0.0512,
+   "params": {
+    "n_estimators": 150,
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 500,
+    "reg_lambda": 1.0,
+    "colsample_bytree": 0.8
+   }
+  },
+  {
+   "test_year": 2020,
+   "settings_tried": 12,
+   "validation_IC": 0.0851,
+   "test_IC": 0.0781,
+   "params": {
+    "n_estimators": 150,
+    "learning_rate": 0.02,
+    "num_leaves": 15,
+    "min_child_samples": 1000,
+    "reg_lambda": 0.0,
+    "colsample_bytree": 0.6
+   }
+  },
+  {
+   "test_year": 2021,
+   "settings_tried": 12,
+   "validation_IC": 0.0951,
+   "test_IC": 0.0627,
+   "params": {
+    "n_estimators": 300,
     "learning_rate": 0.02,
     "num_leaves": 63,
     "min_child_samples": 500,
@@ -213,24 +313,180 @@
    }
   },
   {
-   "test_year": 2024,
+   "test_year": 2022,
    "settings_tried": 12,
-   "validation_IC": 0.0709,
-   "test_IC": 0.0312,
+   "validation_IC": 0.0787,
+   "test_IC": 0.0673,
    "params": {
-    "n_estimators": 500,
+    "n_estimators": 150,
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 500,
+    "reg_lambda": 10.0,
+    "colsample_bytree": 0.8
+   }
+  },
+  {
+   "test_year": 2023,
+   "settings_tried": 12,
+   "validation_IC": 0.0629,
+   "test_IC": 0.0504,
+   "params": {
+    "n_estimators": 300,
     "learning_rate": 0.05,
     "num_leaves": 63,
-    "min_child_samples": 500,
-    "reg_lambda": 1.0,
+    "min_child_samples": 1000,
+    "reg_lambda": 10.0,
+    "colsample_bytree": 1.0
+   }
+  },
+  {
+   "test_year": 2024,
+   "settings_tried": 12,
+   "validation_IC": 0.0613,
+   "test_IC": 0.0031,
+   "params": {
+    "n_estimators": 150,
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_child_samples": 1000,
+    "reg_lambda": 10.0,
     "colsample_bytree": 0.8
    }
   },
   {
    "test_year": 2025,
    "settings_tried": 12,
-   "validation_IC": 0.033,
-   "test_IC": 0.0591,
+   "validation_IC": -0.0129,
+   "test_IC": 0.0648,
+   "params": {
+    "n_estimators": 500,
+    "learning_rate": 0.02,
+    "num_leaves": 15,
+    "min_child_samples": 500,
+    "reg_lambda": 0.0,
+    "colsample_bytree": 0.8
+   }
+  },
+  {
+   "test_year": 2026,
+   "settings_tried": 12,
+   "validation_IC": 0.0791,
+   "test_IC": 0.0051,
+   "params": {
+    "n_estimators": 150,
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 500,
+    "reg_lambda": 0.0,
+    "colsample_bytree": 0.6
+   }
+  }
+ ],
+ "Price + market mood + F&O": [
+  {
+   "test_year": 2018,
+   "settings_tried": 12,
+   "validation_IC": 0.0832,
+   "test_IC": 0.0784,
+   "params": {
+    "n_estimators": 500,
+    "learning_rate": 0.02,
+    "num_leaves": 31,
+    "min_child_samples": 500,
+    "reg_lambda": 0.0,
+    "colsample_bytree": 1.0
+   }
+  },
+  {
+   "test_year": 2019,
+   "settings_tried": 12,
+   "validation_IC": 0.0926,
+   "test_IC": 0.0793,
+   "params": {
+    "n_estimators": 300,
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 200,
+    "reg_lambda": 10.0,
+    "colsample_bytree": 0.8
+   }
+  },
+  {
+   "test_year": 2020,
+   "settings_tried": 12,
+   "validation_IC": 0.1083,
+   "test_IC": 0.0651,
+   "params": {
+    "n_estimators": 150,
+    "learning_rate": 0.02,
+    "num_leaves": 15,
+    "min_child_samples": 1000,
+    "reg_lambda": 0.0,
+    "colsample_bytree": 0.6
+   }
+  },
+  {
+   "test_year": 2021,
+   "settings_tried": 12,
+   "validation_IC": 0.0985,
+   "test_IC": 0.066,
+   "params": {
+    "n_estimators": 300,
+    "learning_rate": 0.02,
+    "num_leaves": 63,
+    "min_child_samples": 500,
+    "reg_lambda": 1.0,
+    "colsample_bytree": 1.0
+   }
+  },
+  {
+   "test_year": 2022,
+   "settings_tried": 12,
+   "validation_IC": 0.0708,
+   "test_IC": 0.0803,
+   "params": {
+    "n_estimators": 500,
+    "learning_rate": 0.02,
+    "num_leaves": 15,
+    "min_child_samples": 200,
+    "reg_lambda": 10.0,
+    "colsample_bytree": 1.0
+   }
+  },
+  {
+   "test_year": 2023,
+   "settings_tried": 12,
+   "validation_IC": 0.0746,
+   "test_IC": 0.0599,
+   "params": {
+    "n_estimators": 150,
+    "learning_rate": 0.1,
+    "num_leaves": 31,
+    "min_child_samples": 1000,
+    "reg_lambda": 0.0,
+    "colsample_bytree": 0.6
+   }
+  },
+  {
+   "test_year": 2024,
+   "settings_tried": 12,
+   "validation_IC": 0.068,
+   "test_IC": 0.0321,
+   "params": {
+    "n_estimators": 150,
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "min_child_samples": 500,
+    "reg_lambda": 1.0,
+    "colsample_bytree": 1.0
+   }
+  },
+  {
+   "test_year": 2025,
+   "settings_tried": 10,
+   "validation_IC": 0.0182,
+   "test_IC": 0.0461,
    "params": {
     "n_estimators": 150,
     "learning_rate": 0.02,
@@ -242,16 +498,16 @@
   },
   {
    "test_year": 2026,
-   "settings_tried": 12,
-   "validation_IC": 0.0882,
-   "test_IC": 0.0223,
+   "settings_tried": 9,
+   "validation_IC": 0.0915,
+   "test_IC": -0.0124,
    "params": {
-    "n_estimators": 150,
-    "learning_rate": 0.1,
+    "n_estimators": 500,
+    "learning_rate": 0.02,
     "num_leaves": 63,
     "min_child_samples": 500,
-    "reg_lambda": 1.0,
-    "colsample_bytree": 0.6
+    "reg_lambda": 0.0,
+    "colsample_bytree": 0.8
    }
   }
  ]
