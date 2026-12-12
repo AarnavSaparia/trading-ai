@@ -2,28 +2,28 @@
 
 Unseen period 2018-01-01 to 2026-11-25 (8.9 years). Same settings phase 1 chose, refit year by year; realistic account (whole shares, 0.2% cost per side, 20% STCG tax).
 
-## Verdict: MIXED: some real signal, but not proven enough for real money yet. (5/9 checks passed)
+## Verdict: STRONG: the edge looks real and robust. (8/9 checks passed)
 
-- PASS - Scores have real skill overall (weekly IC t-stat 2.8, need > 2)
-- PASS - Skill still present in the last 3 years (avg IC 0.0401, need > 0.01)
-- FAIL - Beats a simple 12-month momentum rule (24.8% vs 28.8%, Sharpe 0.95 vs 1.08)
-- PASS - Beats equal-weight in 94% of reshuffled histories (need 90%)
+- PASS - Scores have real skill overall (weekly IC t-stat 2.2, need > 2)
+- PASS - Skill still present in the last 3 years (avg IC 0.0607, need > 0.01)
+- PASS - Beats a simple 12-month momentum rule (33.7% vs 16.9%, Sharpe 1.18 vs 0.69)
+- PASS - Beats equal-weight in 99% of reshuffled histories (need 90%)
 - PASS - Beats 100% of 60 random portfolios (need 95%)
-- FAIL - Probability skill is real after allowing for 24 tries: 81% (need 90%)
-- PASS - Survives 0.5% costs (16.2% CAGR)
-- FAIL - Survives trading a day late (3.0% vs 24.8%)
-- FAIL - Data includes shares that later stopped trading (0 of 2043); if not, results are flattered (survivorship bias)
+- PASS - Probability skill is real after allowing for 24 tries: 94% (need 90%)
+- PASS - Survives 0.5% costs (24.3% CAGR)
+- FAIL - Survives trading a day late (15.0% vs 33.7%)
+- PASS - Data includes shares that later stopped trading (331 of 2865); if not, results are flattered (survivorship bias)
 
 ## Model vs simple rules and indices (same period)
 
 | strategy                                         |   final_value_rs |   total_return_% |   CAGR_% |   Sharpe |   max_drawdown_% |   turnover_x_per_year |   tax_paid_rs |
 |:-------------------------------------------------|-----------------:|-----------------:|---------:|---------:|-----------------:|----------------------:|--------------:|
-| AI model (More money in steadier shares)         |           360188 |            620.4 |     24.8 |     0.95 |            -45.4 |                  23.2 |         71590 |
-| Simple rule: 12-month momentum (skip last month) |           476338 |            852.7 |     28.8 |     1.08 |            -56.3 |                   6.9 |         80100 |
-| Simple rule: 6-month momentum                    |           249015 |            398   |     19.8 |     0.8  |            -49.7 |                   9.9 |         36881 |
-| Simple rule: near 52-week high                   |            93163 |             86.3 |      7.2 |     0.43 |            -52.5 |                  35.4 |         20241 |
-| Simple rule: low volatility                      |            99630 |             99.3 |      8.1 |     0.53 |            -37.2 |                   1.2 |          9381 |
-| All tradable shares, equal weight (no costs/tax) |           155329 |            210.7 |     13.6 |     0.73 |            -54.4 |                 nan   |           nan |
+| AI model (Score + steadiness combined)           |           661570 |           1223.1 |     33.7 |     1.18 |            -54.5 |                  23.2 |        105537 |
+| Simple rule: 12-month momentum (skip last month) |           200596 |            301.2 |     16.9 |     0.69 |            -59.8 |                   8.4 |         60587 |
+| Simple rule: 6-month momentum                    |           206625 |            313.2 |     17.3 |     0.7  |            -53.8 |                  11.3 |         35826 |
+| Simple rule: near 52-week high                   |            49551 |             -0.9 |     -0.1 |     0.08 |            -44.2 |                  30.6 |          5434 |
+| Simple rule: low volatility                      |            50240 |              0.5 |      0.1 |     0.06 |            -38.2 |                   0.9 |             0 |
+| All tradable shares, equal weight (no costs/tax) |           130348 |            160.7 |     11.4 |     0.64 |            -57.8 |                 nan   |           nan |
 | Nifty 50 index (no costs/tax)                    |           123629 |            147.3 |     10.7 |     0.68 |            -38.4 |                 nan   |           nan |
 | Nifty 500 (no costs/tax)                         |           127328 |            154.7 |     11.1 |     0.71 |            -38.3 |                 nan   |           nan |
 
@@ -33,58 +33,73 @@ Simple rules use the same simulator, costs and tax as the AI model. Index rows p
 
 |   date |   mean |   count |   t_stat |   share_of_weeks_positive_% |
 |-------:|-------:|--------:|---------:|----------------------------:|
-|   2018 | 0.0733 |      78 |   2.0333 |                     40.9091 |
-|   2019 | 0.1241 |     103 |   1.5145 |                     41.1765 |
-|   2020 | 0.0861 |     135 |   3.4098 |                     67.8571 |
-|   2021 | 0.0665 |      67 |   3.745  |                     76.4706 |
-|   2022 | 0.0716 |      88 |   2.0307 |                     76.4706 |
-|   2023 | 0.0557 |      62 |   1.6325 |                     69.2308 |
-|   2024 | 0.0056 |      51 |   0.2642 |                     22.5806 |
-|   2025 | 0.0374 |     160 |   1.0538 |                     70.2703 |
-|   2026 | 0.0773 |     134 |   0.2279 |                     62.963  |
+|   2018 | 0.0815 |      78 |   2.1206 |                     40.9091 |
+|   2019 | 0.0474 |     116 |  -0.4053 |                     33.3333 |
+|   2020 | 0.0921 |     133 |   3.6366 |                     62.069  |
+|   2021 | 0.0668 |      67 |   2.0606 |                     62.5    |
+|   2022 | 0.0803 |      88 |   3.5391 |                     83.3333 |
+|   2023 | 0.0569 |      62 |   5.8096 |                     91.6667 |
+|   2024 | 0.0191 |      51 |   1.0564 |                     22.5806 |
+|   2025 | 0.0725 |     142 |   0.1428 |                     63.6364 |
+|   2026 | 0.0907 |     127 |   1.0216 |                     61.5385 |
 
 ## Calendar-year returns %
 
-|   year |   AI model (More money in steadier shares) |   Simple rule: 12-month momentum (skip last month) |   All tradable shares, equal weight (no costs/tax) |   Nifty 50 index |
-|-------:|-------------------------------------------:|---------------------------------------------------:|---------------------------------------------------:|-----------------:|
-|   2018 |                                      -20.7 |                                               -4.7 |                                              -21.7 |              4   |
-|   2019 |                                       -2.9 |                                               -9.4 |                                               -3.1 |             12   |
-|   2020 |                                       81.9 |                                              116.1 |                                               24.6 |             14.8 |
-|   2021 |                                      104.9 |                                              100.2 |                                               66.2 |             23.8 |
-|   2022 |                                       17.2 |                                               -7   |                                                5.4 |              2.7 |
-|   2023 |                                       68   |                                               60.6 |                                               44   |             19.4 |
-|   2024 |                                       23.8 |                                              109.7 |                                               39.7 |              8.8 |
-|   2025 |                                        6.5 |                                              -20.6 |                                              -14.1 |             10.1 |
-|   2026 |                                       22.9 |                                               30.5 |                                                1.9 |             -1.3 |
+|   year |   AI model (Score + steadiness combined) |   Simple rule: 12-month momentum (skip last month) |   All tradable shares, equal weight (no costs/tax) |   Nifty 50 index |
+|-------:|-----------------------------------------:|---------------------------------------------------:|---------------------------------------------------:|-----------------:|
+|   2018 |                                    -25.4 |                                               35   |                                              -23.9 |              4   |
+|   2019 |                                    -21   |                                              -19.2 |                                              -10.1 |             12   |
+|   2020 |                                     86.5 |                                               80.9 |                                               23.4 |             14.8 |
+|   2021 |                                    142.9 |                                               71.7 |                                               62.4 |             23.8 |
+|   2022 |                                     29.5 |                                              -19.5 |                                                3.4 |              2.7 |
+|   2023 |                                     83.4 |                                               67.9 |                                               40.4 |             19.4 |
+|   2024 |                                     19.7 |                                               99.9 |                                               37.1 |              8.8 |
+|   2025 |                                     60.4 |                                              -34.2 |                                              -11.6 |             10.1 |
+|   2026 |                                     54   |                                              -16.5 |                                                0.9 |             -1.3 |
 
-AI model ahead of equal-weight over rolling 1-year windows 71% of the time; latest 1-year gap +26.4%.
+AI model ahead of equal-weight over rolling 1-year windows 72% of the time; latest 1-year gap +37.6%.
 
 ## Robustness
 
 | strategy                               |   final_value_rs |   total_return_% |   CAGR_% |   Sharpe |   max_drawdown_% |
 |:---------------------------------------|-----------------:|-----------------:|---------:|---------:|-----------------:|
-| Cost 0.1% per buy/sell (base 0.2%)     |           426093 |            752.2 |     27.2 |     1.02 |            -43.4 |
-| Cost 0.3% per buy/sell (base 0.2%)     |           287325 |            474.7 |     21.7 |     0.86 |            -46.8 |
-| Cost 0.5% per buy/sell (base 0.2%)     |           190622 |            281.2 |     16.2 |     0.68 |            -52.1 |
-| Trade one day later (next-day close)   |            64935 |             29.9 |      3   |     0.24 |            -51.5 |
-| Trade two days later                   |            75184 |             50.4 |      4.7 |     0.3  |            -56.7 |
-| Hold 5 shares instead of 10            |           172582 |            245.2 |     14.9 |     0.59 |            -66.7 |
-| Hold 20 shares instead of 10           |           260129 |            420.3 |     20.4 |     0.91 |            -31.7 |
-| Rs 5 lakh account instead of Rs 50,000 |          3543167 |            608.6 |     24.6 |     0.93 |            -45.6 |
+| Cost 0.1% per buy/sell (base 0.2%)     |           837046 |           1574.1 |     37.3 |     1.28 |            -51.7 |
+| Cost 0.3% per buy/sell (base 0.2%)     |           558335 |           1016.7 |     31.2 |     1.11 |            -55.5 |
+| Cost 0.5% per buy/sell (base 0.2%)     |           345557 |            591.1 |     24.3 |     0.92 |            -61.3 |
+| Trade one day later (next-day close)   |           172916 |            245.8 |     15   |     0.64 |            -55.4 |
+| Trade two days later                   |           120733 |            141.5 |     10.4 |     0.49 |            -62.8 |
+| Hold 5 shares instead of 10            |           560655 |           1021.3 |     31.2 |     1    |            -51.3 |
+| Hold 20 shares instead of 10           |           384835 |            669.7 |     25.8 |     1.08 |            -48.7 |
+| Rs 5 lakh account instead of Rs 50,000 |          7088359 |           1317.7 |     34.7 |     1.19 |            -55.2 |
 
 ## Luck tests
 
-- Random portfolios (same rules, random picks): model beat 100% of 60; random median CAGR 0.1%, best 6.9%
-- Extra return over equal-weight: 10.8%/yr, information ratio 0.58, t-stat 1.7
-- Block bootstrap: model ahead of equal-weight in 94% and of 12-month momentum in 39% of reshuffled histories
-- Sharpe 0.95; Sharpe a no-skill strategy could reach by luck after 24 tries 0.65; deflated probability 81%
-- Beta to Nifty 50 0.86; alpha after beta 15.4%/yr
+- Random portfolios (same rules, random picks): model beat 100% of 60; random median CAGR -1.2%, best 7.9%
+- Extra return over equal-weight: 19.5%/yr, information ratio 0.94, t-stat 2.8
+- Block bootstrap: model ahead of equal-weight in 99% and of 12-month momentum in 86% of reshuffled histories
+- Sharpe 1.18; Sharpe a no-skill strategy could reach by luck after 24 tries 0.65; deflated probability 94%
+- Beta to Nifty 50 0.78; alpha after beta 23.0%/yr
 
 ## Survivorship check
 
-Shares in the data that stopped trading before the end: 0 of 2,043. By year they stopped:
+Shares in the data that stopped trading before the end: 331 of 2,865. By year they stopped:
 
-(none)
+|      |   shares |
+|-----:|---------:|
+| 2013 |        6 |
+| 2014 |       10 |
+| 2015 |       21 |
+| 2016 |       14 |
+| 2017 |       28 |
+| 2018 |       20 |
+| 2019 |       34 |
+| 2020 |       33 |
+| 2021 |       36 |
+| 2022 |       24 |
+| 2023 |       44 |
+| 2024 |       23 |
+| 2025 |       26 |
+| 2026 |       12 |
 
 The share list is built from today's NSE/BSE lists. Companies that were delisted earlier are missing, so past results look better than reality (they skip the losers that later vanished).
 
@@ -92,10 +107,10 @@ The share list is built from today's NSE/BSE lists. Companies that were delisted
 
 |   account_rs |   order_per_share_rs |   median_%_of_day_traded_value |   worst_5%_of_orders_% |
 |-------------:|---------------------:|-------------------------------:|-----------------------:|
-|    50000     |                 5000 |                          0.015 |                  0.044 |
-|   500000     |                50000 |                          0.151 |                  0.444 |
-|        5e+06 |               500000 |                          1.51  |                  4.437 |
+|    50000     |                 5000 |                          0.016 |                  0.046 |
+|   500000     |                50000 |                          0.157 |                  0.459 |
+|        5e+06 |               500000 |                          1.572 |                  4.593 |
 
 _Simulation only. Past paper results do not promise future profit._
 
-Run time 10.6 min
+Run time 13.7 min

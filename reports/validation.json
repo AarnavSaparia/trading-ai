@@ -1,75 +1,75 @@
 {
- "verdict": "MIXED: some real signal, but not proven enough for real money yet.",
- "passed": 5,
+ "verdict": "STRONG: the edge looks real and robust.",
+ "passed": 8,
  "checks": [
-  "PASS - Scores have real skill overall (weekly IC t-stat 2.8, need > 2)",
-  "PASS - Skill still present in the last 3 years (avg IC 0.0401, need > 0.01)",
-  "FAIL - Beats a simple 12-month momentum rule (24.8% vs 28.8%, Sharpe 0.95 vs 1.08)",
-  "PASS - Beats equal-weight in 94% of reshuffled histories (need 90%)",
+  "PASS - Scores have real skill overall (weekly IC t-stat 2.2, need > 2)",
+  "PASS - Skill still present in the last 3 years (avg IC 0.0607, need > 0.01)",
+  "PASS - Beats a simple 12-month momentum rule (33.7% vs 16.9%, Sharpe 1.18 vs 0.69)",
+  "PASS - Beats equal-weight in 99% of reshuffled histories (need 90%)",
   "PASS - Beats 100% of 60 random portfolios (need 95%)",
-  "FAIL - Probability skill is real after allowing for 24 tries: 81% (need 90%)",
-  "PASS - Survives 0.5% costs (16.2% CAGR)",
-  "FAIL - Survives trading a day late (3.0% vs 24.8%)",
-  "FAIL - Data includes shares that later stopped trading (0 of 2043); if not, results are flattered (survivorship bias)"
+  "PASS - Probability skill is real after allowing for 24 tries: 94% (need 90%)",
+  "PASS - Survives 0.5% costs (24.3% CAGR)",
+  "FAIL - Survives trading a day late (15.0% vs 33.7%)",
+  "PASS - Data includes shares that later stopped trading (331 of 2865); if not, results are flattered (survivorship bias)"
  ],
  "table": [
   {
-   "strategy": "AI model (More money in steadier shares)",
-   "final_value_rs": 360188,
-   "total_return_%": 620.4,
-   "CAGR_%": 24.8,
-   "Sharpe": 0.95,
-   "max_drawdown_%": -45.4,
+   "strategy": "AI model (Score + steadiness combined)",
+   "final_value_rs": 661570,
+   "total_return_%": 1223.1,
+   "CAGR_%": 33.7,
+   "Sharpe": 1.18,
+   "max_drawdown_%": -54.5,
    "turnover_x_per_year": 23.2,
-   "tax_paid_rs": 71590
+   "tax_paid_rs": 105537
   },
   {
    "strategy": "Simple rule: 12-month momentum (skip last month)",
-   "final_value_rs": 476338,
-   "total_return_%": 852.7,
-   "CAGR_%": 28.8,
-   "Sharpe": 1.08,
-   "max_drawdown_%": -56.3,
-   "turnover_x_per_year": 6.9,
-   "tax_paid_rs": 80100
+   "final_value_rs": 200596,
+   "total_return_%": 301.2,
+   "CAGR_%": 16.9,
+   "Sharpe": 0.69,
+   "max_drawdown_%": -59.8,
+   "turnover_x_per_year": 8.4,
+   "tax_paid_rs": 60587
   },
   {
    "strategy": "Simple rule: 6-month momentum",
-   "final_value_rs": 249015,
-   "total_return_%": 398.0,
-   "CAGR_%": 19.8,
-   "Sharpe": 0.8,
-   "max_drawdown_%": -49.7,
-   "turnover_x_per_year": 9.9,
-   "tax_paid_rs": 36881
+   "final_value_rs": 206625,
+   "total_return_%": 313.2,
+   "CAGR_%": 17.3,
+   "Sharpe": 0.7,
+   "max_drawdown_%": -53.8,
+   "turnover_x_per_year": 11.3,
+   "tax_paid_rs": 35826
   },
   {
    "strategy": "Simple rule: near 52-week high",
-   "final_value_rs": 93163,
-   "total_return_%": 86.3,
-   "CAGR_%": 7.2,
-   "Sharpe": 0.43,
-   "max_drawdown_%": -52.5,
-   "turnover_x_per_year": 35.4,
-   "tax_paid_rs": 20241
+   "final_value_rs": 49551,
+   "total_return_%": -0.9,
+   "CAGR_%": -0.1,
+   "Sharpe": 0.08,
+   "max_drawdown_%": -44.2,
+   "turnover_x_per_year": 30.6,
+   "tax_paid_rs": 5434
   },
   {
    "strategy": "Simple rule: low volatility",
-   "final_value_rs": 99630,
-   "total_return_%": 99.3,
-   "CAGR_%": 8.1,
-   "Sharpe": 0.53,
-   "max_drawdown_%": -37.2,
-   "turnover_x_per_year": 1.2,
-   "tax_paid_rs": 9381
+   "final_value_rs": 50240,
+   "total_return_%": 0.5,
+   "CAGR_%": 0.1,
+   "Sharpe": 0.06,
+   "max_drawdown_%": -38.2,
+   "turnover_x_per_year": 0.9,
+   "tax_paid_rs": 0
   },
   {
    "strategy": "All tradable shares, equal weight (no costs/tax)",
-   "final_value_rs": 155329,
-   "total_return_%": "210.7",
-   "CAGR_%": "13.6",
-   "Sharpe": 0.73,
-   "max_drawdown_%": -54.4
+   "final_value_rs": 130348,
+   "total_return_%": "160.7",
+   "CAGR_%": "11.4",
+   "Sharpe": 0.64,
+   "max_drawdown_%": -57.8
   },
   {
    "strategy": "Nifty 50 index (no costs/tax)",
@@ -91,72 +91,72 @@
  "robust": [
   {
    "strategy": "Cost 0.1% per buy/sell (base 0.2%)",
-   "final_value_rs": 426093,
-   "total_return_%": 752.2,
-   "CAGR_%": 27.2,
-   "Sharpe": 1.02,
-   "max_drawdown_%": -43.4
+   "final_value_rs": 837046,
+   "total_return_%": 1574.1,
+   "CAGR_%": 37.3,
+   "Sharpe": 1.28,
+   "max_drawdown_%": -51.7
   },
   {
    "strategy": "Cost 0.3% per buy/sell (base 0.2%)",
-   "final_value_rs": 287325,
-   "total_return_%": 474.7,
-   "CAGR_%": 21.7,
-   "Sharpe": 0.86,
-   "max_drawdown_%": -46.8
+   "final_value_rs": 558335,
+   "total_return_%": 1016.7,
+   "CAGR_%": 31.2,
+   "Sharpe": 1.11,
+   "max_drawdown_%": -55.5
   },
   {
    "strategy": "Cost 0.5% per buy/sell (base 0.2%)",
-   "final_value_rs": 190622,
-   "total_return_%": 281.2,
-   "CAGR_%": 16.2,
-   "Sharpe": 0.68,
-   "max_drawdown_%": -52.1
+   "final_value_rs": 345557,
+   "total_return_%": 591.1,
+   "CAGR_%": 24.3,
+   "Sharpe": 0.92,
+   "max_drawdown_%": -61.3
   },
   {
    "strategy": "Trade one day later (next-day close)",
-   "final_value_rs": 64935,
-   "total_return_%": 29.9,
-   "CAGR_%": 3.0,
-   "Sharpe": 0.24,
-   "max_drawdown_%": -51.5
+   "final_value_rs": 172916,
+   "total_return_%": 245.8,
+   "CAGR_%": 15.0,
+   "Sharpe": 0.64,
+   "max_drawdown_%": -55.4
   },
   {
    "strategy": "Trade two days later",
-   "final_value_rs": 75184,
-   "total_return_%": 50.4,
-   "CAGR_%": 4.7,
-   "Sharpe": 0.3,
-   "max_drawdown_%": -56.7
+   "final_value_rs": 120733,
+   "total_return_%": 141.5,
+   "CAGR_%": 10.4,
+   "Sharpe": 0.49,
+   "max_drawdown_%": -62.8
   },
   {
    "strategy": "Hold 5 shares instead of 10",
-   "final_value_rs": 172582,
-   "total_return_%": 245.2,
-   "CAGR_%": 14.9,
-   "Sharpe": 0.59,
-   "max_drawdown_%": -66.7
+   "final_value_rs": 560655,
+   "total_return_%": 1021.3,
+   "CAGR_%": 31.2,
+   "Sharpe": 1.0,
+   "max_drawdown_%": -51.3
   },
   {
    "strategy": "Hold 20 shares instead of 10",
-   "final_value_rs": 260129,
-   "total_return_%": 420.3,
-   "CAGR_%": 20.4,
-   "Sharpe": 0.91,
-   "max_drawdown_%": -31.7
+   "final_value_rs": 384835,
+   "total_return_%": 669.7,
+   "CAGR_%": 25.8,
+   "Sharpe": 1.08,
+   "max_drawdown_%": -48.7
   },
   {
    "strategy": "Rs 5 lakh account instead of Rs 50,000",
-   "final_value_rs": 3543167,
-   "total_return_%": 608.6,
-   "CAGR_%": 24.6,
-   "Sharpe": 0.93,
-   "max_drawdown_%": -45.6
+   "final_value_rs": 7088359,
+   "total_return_%": 1317.7,
+   "CAGR_%": 34.7,
+   "Sharpe": 1.19,
+   "max_drawdown_%": -55.2
   }
  ],
- "ic_t": 2.8004214510837864,
- "dsr": 0.8106019479458033,
+ "ic_t": 2.192623571141129,
+ "dsr": 0.9428819935707222,
  "pct_random_beaten": 100.0,
- "p_beat_ew": 93.89999999999999,
- "p_beat_mom": 38.75
+ "p_beat_ew": 99.3,
+ "p_beat_mom": 86.35000000000001
 }
