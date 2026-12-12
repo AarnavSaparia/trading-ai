@@ -207,7 +207,7 @@ def diagnose(new_close, old_close, raw):
     live = both & (ro != 0) & (rn != 0)                      # leave out days one side shows no trade
     corr_live = rn.where(live).corrwith(ro.where(live)).dropna()
     gap = (rn - ro).abs().where(both)
-    nj = (rn.abs() > 0.2) & (ro.abs() < 0.08) & both          # rebuilt jumps, old calm
+    nj = (rn.abs() > 0.2) & (ro.abs() < 0.08) & (ro != 0) & both   # rebuilt jumps, old calm (old 0% = stale)
     oj = (ro.abs() > 0.2) & (rn.abs() < 0.08) & both          # old jumps, rebuilt calm
     bj = (gap > 0.2) & (rn.abs() > 0.2) & (ro.abs() > 0.2)
     n = max(int(both.sum().sum()), 1)
@@ -227,6 +227,22 @@ def diagnose(new_close, old_close, raw):
            "old_jumps_rebuilt_calm": int(oj.sum().sum()), "both_jump_differently": int(bj.sum().sum()),
            "share_days_with_zero_old_return_but_rebuilt_moves": int((both & (ro == 0) & (rn.abs() > 0.01)).sum().sum())}
     return out, ex, ex2
+
+
+def patch_with_old(new, old_close):
+    """A big one-day jump in the NSE files on a day the old (Yahoo) prices were calm is almost always a
+    corporate action the NSE list missed (demerger, rights, odd bonus). Adjust the earlier prices by it."""
+    rn = new["Close"].pct_change(fill_method=None)
+    common = [t for t in rn.columns if t in old_close.columns]
+    ro = old_close[common].reindex(rn.index).pct_change(fill_method=None)
+    rc = rn[common]
+    nj = (rc.abs() > 0.2) & (ro.abs() < 0.08) & (ro != 0) & rc.notna() & ro.notna()   # old 0% = no trade that day
+    fac = pd.DataFrame(1.0, index=rn.index, columns=rn.columns)
+    fac.loc[:, common] = ((1 + rc) / (1 + ro)).where(nj, 1.0).values
+    # earlier prices x product of factors on all later days
+    mult = fac.iloc[::-1].cumprod().iloc[::-1].shift(-1).fillna(1.0)
+    out = {k: (v * mult if k != "Volume" else v / mult).astype("float32") for k, v in new.items()}
+    return out, int(nj.sum().sum())
 
 
 def remap_side_data(raw, root="data"):
@@ -271,6 +287,8 @@ def combine(cfg_start="2012-01-01", min_history=250, root="data", check_only=Fal
               f"- trading days: {new['Close'].shape[0]:,} ({new['Close'].index.min().date()} to {new['Close'].index.max().date()})", ""]
     ok = True
     if old and "Close" in old:
+        new, n_fix = patch_with_old(new, old["Close"])
+        lines += [f"- corporate actions missing from the NSE list, adjusted using the old prices: {n_fix:,}", ""]
         cmp = compare(new["Close"], old["Close"])
         lines += ["## Check against the old (Yahoo-based) prices", ""] + [f"- {k}: {v:.4f}" if isinstance(v, float) else f"- {k}: {v}" for k, v in cmp.items()] + [""]
         dg, ex, ex2 = diagnose(new["Close"], old["Close"], raw)
