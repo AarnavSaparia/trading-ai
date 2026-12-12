@@ -19,8 +19,9 @@ tradable:                        # a share must pass these on a day to be bought
 model:
   horizon_days: 5                # predict the return over the next 5 trading days
   first_test_year: 2018          # years before this are only used for learning
-  time_budget_minutes: 150       # total time for trying model settings (shared by all data sets compared)
+  time_budget_minutes: 120       # total time for trying model settings (shared by all data sets compared)
   max_settings_per_year: 12
+  ensemble: 5                    # average 5 models (best settings, different random starts) for steadier picks
 
 backtest:
   capital: 50000                 # pretend starting money, rupees
@@ -37,7 +38,7 @@ features:
   fo: true                       # add futures & options data (open interest, futures premium, put-call ratio)
   fo_download_minutes: 120       # first run downloads ~15 years of daily F&O files; later runs only new days
   delivery: true                 # add NSE delivery % (share of volume taken into demat)
-  delivery_download_minutes: 75  # first run downloads past years of daily files; later runs only new days
+  delivery_download_minutes: 60  # first run downloads past years of daily files; later runs only new days
   compare_with_price_only: true  # also run the price-only model and show all in the report
 
 seed: 7
