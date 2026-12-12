@@ -14,6 +14,7 @@ import yaml
 from math import erf, sqrt, log, e
 
 from src import data as D, features as F, backtest as B, model as M, fo as FO, delivery as DL
+from src import candles as K, events as E, news_sentiment as NS
 
 NAMES = {"equal": "Equal split", "confidence": "More money in higher-scored picks",
          "risk": "More money in steadier shares", "confidence_risk": "Score + steadiness combined"}
@@ -107,11 +108,17 @@ def main():
     mood_f = F.market_features(market, close, tradable) if (fcfg.get("market_mood") and len(market)) else {}
     fo_sf, fo_df = FO.fo_features(fo, close, tradable) if (fcfg.get("fo") and fo is not None) else ({}, {})
     dl_sf = DL.delivery_features(dl, close, tradable) if (fcfg.get("delivery") and dl is not None) else {}
+    set_hint = (json.load(open("models/daily_ranker_info.json")).get("feature_set", "") if os.path.exists("models/daily_ranker_info.json") else "")
+    cdl_f = K.candle_features(prices) if "candles" in set_hint else {}
+    ev_sf, ev_df = E.event_features(E.load(), close, prices["Volume"], tradable) if ("events" in set_hint and not a.synthetic) else ({}, {})
+    nw_sf, nw_df = NS.news_features(NS.load(), close) if ("news" in set_hint and not a.synthetic) else ({}, {})
     fwd = (close.shift(-H) / close - 1).where(tradable)
     fwd_rel = fwd.sub(fwd.mean(axis=1), axis=0); del fwd
-    panel = F.to_panel({**stock_f, **fo_sf, **dl_sf}, {**dated_f, **mood_f, **fo_df}, tradable, fwd_rel).dropna(subset=["ret_20", "vol_20"])
+    panel = F.to_panel({**stock_f, **fo_sf, **dl_sf, **cdl_f, **ev_sf, **nw_sf}, {**dated_f, **mood_f, **fo_df, **ev_df, **nw_df},
+                       tradable, fwd_rel).dropna(subset=["ret_20", "vol_20"])
     price_feats = list(stock_f) + list(dated_f)
-    groups = {"market mood": list(mood_f), "F&O": list(fo_sf) + list(fo_df), "delivery": list(dl_sf)}
+    groups = {"market mood": list(mood_f), "F&O": list(fo_sf) + list(fo_df), "delivery": list(dl_sf),
+              "candles": list(cdl_f), "events": list(ev_sf) + list(ev_df), "news": list(nw_sf) + list(nw_df)}
 
     # ---- 2. which model / settings did phase 1 choose? ----
     info = json.load(open("models/daily_ranker_info.json")) if os.path.exists("models/daily_ranker_info.json") and not a.synthetic else {}
