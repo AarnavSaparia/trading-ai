@@ -1,0 +1,87 @@
+{
+ "feature_set": "Price + F&O",
+ "features": [
+  "ret_1",
+  "ret_5",
+  "ret_10",
+  "ret_20",
+  "ret_60",
+  "ret_120",
+  "vol_20",
+  "vol_60",
+  "rsi_14",
+  "dist_ma50",
+  "dist_ma200",
+  "near_high_250",
+  "range_20",
+  "vol_z_20",
+  "log_value",
+  "rel_mkt_20",
+  "ret_5_rank",
+  "ret_20_rank",
+  "ret_60_rank",
+  "vol_20_rank",
+  "log_value_rank",
+  "mkt_ret_20",
+  "fo_oi_chg5",
+  "fo_oi_chg20",
+  "fo_basis",
+  "fo_pcr",
+  "fo_pcr_chg5",
+  "fo_buildup",
+  "fo_nifty_pcr",
+  "fo_nifty_pcr_z60",
+  "fo_nifty_oi_chg5"
+ ],
+ "params": [
+  {
+   "n_estimators": 300,
+   "learning_rate": 0.02,
+   "num_leaves": 15,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 0.6
+  },
+  {
+   "n_estimators": 150,
+   "learning_rate": 0.1,
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 10.0,
+   "colsample_bytree": 0.8
+  },
+  {
+   "n_estimators": 500,
+   "learning_rate": 0.02,
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 0.0,
+   "colsample_bytree": 0.8
+  },
+  {
+   "n_estimators": 150,
+   "learning_rate": 0.05,
+   "num_leaves": 15,
+   "min_child_samples": 500,
+   "reg_lambda": 0.0,
+   "colsample_bytree": 0.6
+  },
+  {
+   "n_estimators": 150,
+   "learning_rate": 0.05,
+   "num_leaves": 31,
+   "min_child_samples": 200,
+   "reg_lambda": 0.0,
+   "colsample_bytree": 0.6
+  }
+ ],
+ "model_files": [
+  "models/daily_ranker.txt",
+  "models/daily_ranker_1.txt",
+  "models/daily_ranker_2.txt",
+  "models/daily_ranker_3.txt",
+  "models/daily_ranker_4.txt"
+ ],
+ "momentum_blend": 0.0,
+ "best_split": "confidence_risk"
+}
