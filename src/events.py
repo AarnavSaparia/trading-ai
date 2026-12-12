@@ -50,11 +50,69 @@ class NSE:
                 if r.status_code in (401, 403):
                     self.warm(); time.sleep(2); continue
                 r.raise_for_status()
-                j = r.json()
+                try:
+                    j = r.json()
+                except ValueError:
+                    snip = " ".join(r.text[:160].split())
+                    raise ValueError(f"not JSON (status {r.status_code}, {r.headers.get('content-type','?')}, {len(r.text)} bytes): {snip}")
                 return j if isinstance(j, list) else (j.get("data") or [])
             except Exception as e:
                 last = e; time.sleep(2 + 3 * attempt)
         raise last
+
+
+BSE_API = "https://api.bseindia.com/BseIndiaAPI/api"
+BSE_HEAD = {**HEAD, "Referer": "https://www.bseindia.com/", "Origin": "https://www.bseindia.com"}
+
+
+def bse_code_map():
+    """BSE scrip code -> our ticker (NSE ticker when the ISIN is also on NSE, else CODE.BO)."""
+    from src import universe as U
+    try:
+        bse = U.parse_bse(U.latest_bse_bhavcopy())
+    except Exception as e:
+        print("  BSE list not available:", type(e).__name__); return {}
+    uni = pd.read_csv("data/universe.csv") if os.path.exists("data/universe.csv") else pd.DataFrame(columns=["ticker", "isin", "exchange"])
+    nse = dict(zip(uni.loc[uni["exchange"] == "NSE", "isin"], uni.loc[uni["exchange"] == "NSE", "ticker"]))
+    return {t[:-3]: nse.get(i, t) for t, i in zip(bse["ticker"], bse["isin"])}
+
+
+def bse_get(s, path):
+    r = s.get(BSE_API + path, timeout=40)
+    r.raise_for_status()
+    try:
+        return r.json()
+    except ValueError:
+        raise ValueError(f"BSE not JSON (status {r.status_code}, {len(r.text)} bytes): {' '.join(r.text[:120].split())}")
+
+
+def bse_month(s, kind, a, b, codes):
+    """One month of BSE results announcements or corporate actions, as normalised rows with a ticker column."""
+    f, t = a.strftime("%Y%m%d"), b.strftime("%Y%m%d"); out = []
+    if kind == "results":
+        page, pages = 1, 1
+        while page <= pages and page <= 200:
+            j = bse_get(s, f"/AnnSubCategoryGetData/w?pageno={page}&strCat=Result&strPrevDate={f}&strScrip=&strSearch=P&strToDate={t}&strType=C&subcategory=-1")
+            rows = j.get("Table", []) if isinstance(j, dict) else []
+            if rows:
+                pages = int(rows[0].get("TotalPageCnt") or 1)
+            for r in rows:
+                tk = codes.get(str(r.get("SCRIP_CD", "")).strip())
+                if tk:
+                    out.append({"ticker": tk, "published": pd.to_datetime(r.get("DissemDT") or r.get("NEWS_DT"), errors="coerce"),
+                                "period_end": pd.NaT, "consolidated": "", "audited": ""})
+            page += 1; time.sleep(0.4)
+    elif kind == "actions":
+        j = bse_get(s, f"/DefaultData/w?Fdate={f}&Purposecode=&TDate={t}&ddlcategorys=E&ddlindustrys=&scripcode=&segment=0&strSearch=S")
+        rows = j if isinstance(j, list) else (j.get("Table", []) if isinstance(j, dict) else [])
+        for r in rows:
+            tk = codes.get(str(r.get("scrip_code", "")).strip())
+            if not tk:
+                continue
+            subj = str(r.get("Purpose", "")); x = subj.lower()
+            kindx = "bonus" if "bonus" in x else "split" if ("split" in x or "sub-division" in x) else "dividend" if "dividend" in x else "other"
+            out.append({"ticker": tk, "kind": kindx, "subject": subj[:150], "ex_date": pd.to_datetime(r.get("Ex_date"), errors="coerce")})
+    return pd.DataFrame(out)
 
 
 def _pick(row, *names):
@@ -78,57 +136,76 @@ def normalise(kind, rows):
         sym = _pick(r, "symbol", "bm_symbol", "sm_symbol")
         if not sym:
             continue
+        tk = str(sym).strip() + ".NS"
         if kind == "results":
-            out.append({"symbol": sym, "published": _ts(_pick(r, "broadCastDate", "broadcastDate", "filingDate", "exchdisstime")),
+            out.append({"ticker": tk, "published": _ts(_pick(r, "broadCastDate", "broadcastDate", "filingDate", "exchdisstime")),
                         "period_end": _ts(_pick(r, "toDate", "to_date")), "consolidated": str(_pick(r, "consolidated") or ""),
                         "audited": str(_pick(r, "audited") or "")})
         elif kind == "meetings":
             purpose = str(_pick(r, "bm_purpose", "purpose") or "") + " " + str(_pick(r, "bm_desc", "desc") or "")
-            out.append({"symbol": sym, "meeting": _ts(_pick(r, "bm_date", "meetingDate", "date")),
+            out.append({"ticker": tk, "meeting": _ts(_pick(r, "bm_date", "meetingDate", "date")),
                         "announced": _ts(_pick(r, "bm_timestamp", "broadcastDate", "attchmntDate")), "purpose": purpose[:200]})
         else:
             subj = str(_pick(r, "subject", "purpose") or "")
             s = subj.lower()
             kindx = "bonus" if "bonus" in s else "split" if ("split" in s or "sub-division" in s or "sub division" in s) \
                 else "dividend" if "dividend" in s else "rights" if "rights" in s else "buyback" if "buy back" in s or "buyback" in s else "other"
-            out.append({"symbol": sym, "kind": kindx, "subject": subj[:150], "ex_date": _ts(_pick(r, "exDate", "ex_date"))})
+            out.append({"ticker": tk, "kind": kindx, "subject": subj[:150], "ex_date": _ts(_pick(r, "exDate", "ex_date"))})
     return pd.DataFrame(out)
 
 
 def download(start="2012-01-01", days=None, pause=0.6, step_days=30):
     os.makedirs(OUT, exist_ok=True)
-    nse = NSE()
-    if not nse.warm():
-        print("NSE website not reachable - events not updated"); return False
+    nse = NSE(); nse_ok = nse.warm()
+    if not nse_ok:
+        print("NSE website not reachable - will try BSE")
+    bse_s = requests.Session(); bse_s.headers.update(BSE_HEAD); codes = None
     end = dt.date.today()
     first = end - dt.timedelta(days=days) if days else dt.date.fromisoformat(start)
+    any_ok = False
     for kind, ep in EP.items():
         path = os.path.join(OUT, f"{kind}.parquet")
         old = pd.read_parquet(path) if os.path.exists(path) else pd.DataFrame()
-        a = first
+        a0 = first
         if not days and len(old):                       # top up from the last month already saved
             col = {"results": "published", "meetings": "announced", "actions": "ex_date"}[kind]
             last = pd.to_datetime(old[col]).max()
             if pd.notna(last):
-                a = max(first, (last - pd.Timedelta(days=45)).date())
-        parts, fails, t0 = [], 0, time.time()
-        while a <= end:
-            b = min(a + dt.timedelta(days=step_days - 1), end)
-            try:
-                rows = nse.get(ep.format(f=a.strftime("%d-%m-%Y"), t=b.strftime("%d-%m-%Y")))
-                parts.append(normalise(kind, rows))
-            except Exception as e:
-                fails += 1
-                if fails <= 3:
-                    print(f"  {kind} {a}..{b} failed: {type(e).__name__}")
-            a = b + dt.timedelta(days=1); time.sleep(pause)
-        new = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+                a0 = max(first, (last - pd.Timedelta(days=45)).date())
+        sources = (["NSE"] if nse_ok else []) + (["BSE"] if kind in ("results", "actions") else [])
+        new = pd.DataFrame()
+        for src in sources:
+            if src == "BSE" and codes is None:
+                codes = bse_code_map(); print(f"  BSE code map: {len(codes):,} shares")
+            parts, fails, streak, got, t0, a = [], 0, 0, 0, time.time(), a0
+            step = step_days if src == "NSE" else 31
+            while a <= end:
+                b = min(a + dt.timedelta(days=step - 1), end)
+                try:
+                    if src == "NSE":
+                        d = normalise(kind, nse.get(ep.format(f=a.strftime("%d-%m-%Y"), t=b.strftime("%d-%m-%Y"))))
+                    else:
+                        d = bse_month(bse_s, kind, a, b, codes)
+                    parts.append(d); got += len(d); streak = 0
+                    if len(parts) % 12 == 0 and got:          # save progress so a time-out keeps what was fetched
+                        pd.concat([old] + parts, ignore_index=True).drop_duplicates().to_parquet(path, index=False)
+                except Exception as e:
+                    fails += 1; streak += 1
+                    if fails <= 2:
+                        print(f"  {src} {kind} {a}..{b} failed: {type(e).__name__}: {str(e)[:220]}")
+                    if streak >= 4 and got == 0:
+                        print(f"  {src} {kind}: giving up after {streak} failures in a row"); break
+                a = b + dt.timedelta(days=1); time.sleep(pause)
+            print(f"  {src} {kind}: {got:,} rows, {fails} failed requests, {(time.time()-t0)/60:.1f} min", flush=True)
+            if got:
+                new = pd.concat(parts, ignore_index=True); break
         allr = pd.concat([old, new], ignore_index=True) if len(old) else new
         if len(allr):
+            any_ok = True
             allr = allr.drop_duplicates().reset_index(drop=True)
             allr.to_parquet(path, index=False)
-        print(f"{kind}: +{len(new):,} rows, {len(allr):,} saved, {fails} failed requests, {(time.time()-t0)/60:.1f} min", flush=True)
-    return True
+        print(f"{kind}: +{len(new):,} rows, {len(allr):,} saved", flush=True)
+    return any_ok
 
 
 def load():
@@ -153,8 +230,12 @@ def _effective_day(ts, days):
 def event_features(ev, close, volume, tradable=None):
     """Returns (stock_features, date_features) like features.build_features."""
     days = close.index; T, N = close.shape
-    sym_of = {t: t[:-3] for t in close.columns if t.endswith(".NS")}
-    col_of = {s: close.columns.get_loc(t) for t, s in sym_of.items()}
+    col_of = {t: j for j, t in enumerate(close.columns)}
+
+    def tick(df):                                        # older files had an NSE "symbol" column only
+        if len(df) and "ticker" not in df:
+            df = df.assign(ticker=df["symbol"].astype(str) + ".NS")
+        return df
     ret = close.pct_change(fill_method=None)
     mret = ret.where(tradable.shift(1, fill_value=False) if tradable is not None else ret.notna()).mean(axis=1)
     rel = ret.sub(mret, axis=0).values
@@ -171,9 +252,9 @@ def event_features(ev, close, volume, tradable=None):
 
     r = ev.get("results", pd.DataFrame())
     if len(r):
-        r = r[r["symbol"].isin(col_of)].dropna(subset=["published"])
+        r = tick(r); r = r[r["ticker"].isin(col_of)].dropna(subset=["published"])
         r = r.assign(pos=_effective_day(r["published"], days)).query("pos < @T")
-        for sym, g in r.groupby("symbol"):
+        for sym, g in r.groupby("ticker"):
             j = col_of[sym]; ps = np.unique(g["pos"].values)
             res_day[ps] += 1
             last = np.full(T, -1); last[ps] = ps
@@ -187,10 +268,10 @@ def event_features(ev, close, volume, tradable=None):
             drift[win, j] = cum_rel[win, j] - base
     m = ev.get("meetings", pd.DataFrame())
     if len(m):
-        m = m[m["symbol"].isin(col_of) & m["purpose"].str.contains("result", case=False, na=False)].dropna(subset=["meeting"])
+        m = tick(m); m = m[m["ticker"].isin(col_of) & m["purpose"].str.contains("result", case=False, na=False)].dropna(subset=["meeting"])
         m = m.assign(known=_effective_day(m["announced"].fillna(m["meeting"] - pd.Timedelta(days=2)), days),
                      mpos=days.searchsorted(m["meeting"].dt.normalize().values))
-        for sym, g in m.groupby("symbol"):
+        for sym, g in m.groupby("ticker"):
             j = col_of[sym]
             for kp, mp in zip(g["known"].values, g["mpos"].values):
                 if kp < mp and kp < T:
@@ -200,9 +281,9 @@ def event_features(ev, close, volume, tradable=None):
                     to_meet[seg, j] = np.where(np.isnan(cur), v, np.minimum(cur, v))
     a = ev.get("actions", pd.DataFrame())
     if len(a):
-        a = a[a["symbol"].isin(col_of)].dropna(subset=["ex_date"])
+        a = tick(a); a = a[a["ticker"].isin(col_of)].dropna(subset=["ex_date"])
         a = a.assign(pos=days.searchsorted(a["ex_date"].dt.normalize().values)).query("pos < @T")
-        for (sym, kind), g in a.groupby(["symbol", "kind"]):
+        for (sym, kind), g in a.groupby(["ticker", "kind"]):
             if kind not in ("dividend", "bonus", "split"):
                 continue
             j = col_of[sym]; tgt = since_div if kind == "dividend" else since_bs
@@ -226,13 +307,13 @@ def synthetic_events(close, seed=13):
     for t in close.columns:
         if not t.endswith(".NS"):
             continue
-        s = t[:-3]; off = r.randint(0, 60)
+        s = t; off = r.randint(0, 60)
         for d in close.index[off::63]:
             pub = d + pd.Timedelta(hours=r.choice([11, 17]))
-            rows_r.append({"symbol": s, "published": pub, "period_end": d - pd.Timedelta(days=40), "consolidated": "", "audited": ""})
-            rows_m.append({"symbol": s, "meeting": d, "announced": d - pd.Timedelta(days=10), "purpose": "Financial Results"})
+            rows_r.append({"ticker": s, "published": pub, "period_end": d - pd.Timedelta(days=40), "consolidated": "", "audited": ""})
+            rows_m.append({"ticker": s, "meeting": d, "announced": d - pd.Timedelta(days=10), "purpose": "Financial Results"})
         for d in close.index[off::250]:
-            rows_a.append({"symbol": s, "kind": "dividend", "subject": "Dividend", "ex_date": d})
+            rows_a.append({"ticker": s, "kind": "dividend", "subject": "Dividend", "ex_date": d})
     return {"results": pd.DataFrame(rows_r), "meetings": pd.DataFrame(rows_m), "actions": pd.DataFrame(rows_a)}
 
 
