@@ -143,6 +143,15 @@ def main():
     h = pd.DataFrame([{"ticker": t, "shares": q, "last_price": round(float(px.get(t, np.nan)), 2),
                        "value_rs": round(q * float(px.get(t, np.nan)), 2)} for t, q in hold.items() if q > 1e-9])
     h.to_csv(os.path.join(LIVE, "holdings.csv"), index=False)
+    # account facts for the Google Sheet (all P&L figures there are worked out by sheet formulas)
+    pd.DataFrame([["capital", cap], ["start_date", start.strftime("%Y-%m-%d")], ["last_update", day.strftime("%Y-%m-%d")],
+                  ["tax_paid", round(float(tax), 2)], ["cost_per_side", cfg["backtest"]["cost_per_side"]],
+                  ["money_split", method], ["model", info.get("feature_set", "")],
+                  ["account_value_close", round(float(curve.iloc[-1] * cap), 2)]],
+                 columns=["key", "value"]).to_csv(os.path.join(LIVE, "account.csv"), index=False)
+    top15 = s.sort_values(ascending=False).head(15)
+    pd.DataFrame({"rank": range(1, len(top15) + 1), "ticker": top15.index, "score": top15.values.round(5)}).to_csv(
+        os.path.join(LIVE, "picks.csv"), index=False)
 
     top = s.sort_values(ascending=False).head(15)
     last_val = float(val["account_value_rs"].iloc[-1])
