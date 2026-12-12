@@ -72,8 +72,14 @@ def bse_code_map():
         bse = U.parse_bse(U.latest_bse_bhavcopy())
     except Exception as e:
         print("  BSE list not available:", type(e).__name__); return {}
-    uni = pd.read_csv("data/universe.csv") if os.path.exists("data/universe.csv") else pd.DataFrame(columns=["ticker", "isin", "exchange"])
-    nse = dict(zip(uni.loc[uni["exchange"] == "NSE", "isin"], uni.loc[uni["exchange"] == "NSE", "ticker"]))
+    try:                                                 # NSE list straight from NSE archives (works from GitHub)
+        n = U.parse_nse(U._get(U.NSE_LIST_URL), ["EQ", "BE", "BZ", "SM", "ST"])
+        nse = dict(zip(n["isin"], n["ticker"]))
+    except Exception as e:
+        print("  NSE list not available:", type(e).__name__)
+        uni = pd.read_csv("data/universe.csv") if os.path.exists("data/universe.csv") else pd.DataFrame(columns=["ticker", "isin", "exchange"])
+        nse = dict(zip(uni.loc[uni["exchange"] == "NSE", "isin"], uni.loc[uni["exchange"] == "NSE", "ticker"]))
+    print(f"  NSE shares for matching: {len(nse):,}")
     return {t[:-3]: nse.get(i, t) for t, i in zip(bse["ticker"], bse["isin"])}
 
 
@@ -90,18 +96,20 @@ def bse_month(s, kind, a, b, codes):
     """One month of BSE results announcements or corporate actions, as normalised rows with a ticker column."""
     f, t = a.strftime("%Y%m%d"), b.strftime("%Y%m%d"); out = []
     if kind == "results":
-        page, pages = 1, 1
-        while page <= pages and page <= 200:
+        page, seen = 1, set()
+        while page <= 400:                               # keep paging until a page comes back empty or repeats
             j = bse_get(s, f"/AnnSubCategoryGetData/w?pageno={page}&strCat=Result&strPrevDate={f}&strScrip=&strSearch=P&strToDate={t}&strType=C&subcategory=-1")
             rows = j.get("Table", []) if isinstance(j, dict) else []
-            if rows:
-                pages = int(rows[0].get("TotalPageCnt") or 1)
+            ids = {str(r.get("NEWSID", "")) + str(r.get("SCRIP_CD", "")) for r in rows}
+            if not rows or ids <= seen:
+                break
+            seen |= ids
             for r in rows:
                 tk = codes.get(str(r.get("SCRIP_CD", "")).strip())
                 if tk:
                     out.append({"ticker": tk, "published": pd.to_datetime(r.get("DissemDT") or r.get("NEWS_DT"), errors="coerce"),
                                 "period_end": pd.NaT, "consolidated": "", "audited": ""})
-            page += 1; time.sleep(0.4)
+            page += 1; time.sleep(0.25)
     elif kind == "actions":
         j = bse_get(s, f"/DefaultData/w?Fdate={f}&Purposecode=&TDate={t}&ddlcategorys=E&ddlindustrys=&scripcode=&segment=0&strSearch=S")
         rows = j if isinstance(j, list) else (j.get("Table", []) if isinstance(j, dict) else [])
@@ -166,6 +174,10 @@ def download(start="2012-01-01", days=None, pause=0.6, step_days=30):
     for kind, ep in EP.items():
         path = os.path.join(OUT, f"{kind}.parquet")
         old = pd.read_parquet(path) if os.path.exists(path) else pd.DataFrame()
+        if not days and len(old) and "ticker" in old and kind in ("results", "actions") and \
+                (not old["ticker"].astype(str).str.endswith(".NS").any() or (kind == "results" and len(old) < 20000)):
+            print(f"  {kind}: saved file looks incomplete (old download) - fetching again from {start}")
+            old = pd.DataFrame()
         a0 = first
         if not days and len(old):                       # top up from the last month already saved
             col = {"results": "published", "meetings": "announced", "actions": "ex_date"}[kind]
