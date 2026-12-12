@@ -208,7 +208,7 @@ def main():
     for c in (0.001, 0.003, 0.005):
         k = copy.deepcopy(cfg); k["backtest"]["cost_per_side"] = c
         m = B.metrics(sim(score, k)[0], f"Cost {c*100:.1f}% per buy/sell (base 0.2%)", cap); rob.append(m)
-    for lag, lab in ((1, "Trade one day later (next-day close)"), (2, "Trade two days later")):
+    for lag, lab in ((1, "Orders placed one day late (2 days after the signal)"), (2, "Orders placed two days late (3 days after the signal)")):
         m = B.metrics(sim(score.shift(lag))[0], lab, cap); rob.append(m)
     for k_ in (5, 20):
         k = copy.deepcopy(cfg); k["backtest"]["top_k"] = k_; k["backtest"]["keep_rank"] = 3 * k_
@@ -302,7 +302,7 @@ def main():
     hi = rob[rob["strategy"].str.startswith("Cost 0.5")]["CAGR_%"].iloc[0]
     c7 = chk(hi > ew_m["CAGR_%"] - 2, f"Survives 0.5% costs ({hi}% CAGR)")
     lag1 = rob[rob["strategy"].str.startswith("Trade one day")]["CAGR_%"].iloc[0]
-    c8 = chk(lag1 > ai["CAGR_%"] - 3, f"Survives trading a day late ({lag1}% vs {ai['CAGR_%']}%)")
+    c8 = chk(lag1 > ai["CAGR_%"] - 3, f"Survives placing orders a day late ({lag1}% vs {ai['CAGR_%']}%) - the plan trades at the close of the day after the signal")
     c9 = chk(len(stopped) > 0.05 * close.shape[1], f"Data includes shares that later stopped trading ({len(stopped)} of {close.shape[1]}); if not, results are flattered (survivorship bias)")
     passed = sum(c.startswith("PASS") for c in checks)
     verdict = ("STRONG: the edge looks real and robust." if passed >= 8 else
@@ -329,8 +329,10 @@ def main():
           "## Survivorship check", "",
           f"Shares in the data that stopped trading before the end: {len(stopped):,} of {close.shape[1]:,}. By year they stopped:", "",
           stopped_by_year.rename("shares").to_frame().to_markdown() if len(stopped_by_year) else "(none)", "",
-          "The share list is built from today's NSE/BSE lists. Companies that were delisted earlier are missing, "
-          "so past results look better than reality (they skip the losers that later vanished).", "",
+          ("Prices were rebuilt from NSE's daily files, so companies that were later delisted or suspended are included "
+           "(no survivorship bias for NSE shares)." if len(stopped) >= 100 else
+           "The share list is built from today's NSE/BSE lists. Companies that were delisted earlier are missing, "
+           "so past results look better than reality (they skip the losers that later vanished)."), "",
           "## Can orders be filled? (order size vs the share's typical daily traded value)", "", cap_df.to_markdown(index=False), "",
           "_Simulation only. Past paper results do not promise future profit._", f"\nRun time {(time.time()-T0)/60:.1f} min"]
     open("reports/validation_report.md", "w").write("\n".join(md))
