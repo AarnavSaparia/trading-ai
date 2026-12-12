@@ -40,8 +40,9 @@ features:
   delivery: true                 # add NSE delivery % (share of volume taken into demat)
   delivery_download_minutes: 60  # first run downloads past years of daily files; later runs only new days
   candles: true                  # candlestick and chart patterns (hammer, engulfing, breakouts, support/resistance ...)
+  alpha158: true                 # Qlib Alpha158-style price/volume factor library (78 factors, windows 5/20/60)
   events: true                   # company results dates and reaction, board meetings, dividends, bonus, splits (events/ folder)
   news: false                    # news tone from FinBERT - turn on after ~6 months of recorded headlines
-  compare_with_price_only: true  # also run the price-only model and show all in the report
+  compare_with_price_only: false # price-only was already compared in earlier runs (saves ~1 hour)
 
 seed: 7
