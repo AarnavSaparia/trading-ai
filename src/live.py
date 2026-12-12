@@ -18,7 +18,7 @@ import pandas as pd
 import yaml
 
 from src import data as D, features as F, backtest as B, fo as FO, delivery as DL
-from src import candles as K, events as E, news_sentiment as NS
+from src import candles as K, events as E, news_sentiment as NS, alpha158 as A158
 
 LIVE = "live"
 HIST_DAYS = 600          # enough history for every rolling feature
@@ -43,12 +43,13 @@ def score_today(prices, market, fo, index, info, cfg, booster, dl=None, ev=None,
     dl_sf = DL.delivery_features(dl, close, tradable) if dl is not None else {}
     fs_name = info["feature_set"]
     cdl_f = K.candle_features(prices) if "candles" in fs_name else {}
+    a158_f = A158.alpha158_features(prices) if "alpha158" in fs_name else {}
     ev_sf, ev_df = E.event_features(ev, close, prices["Volume"], tradable) if ("events" in fs_name and ev is not None) else ({}, {})
     nw_sf, nw_df = NS.news_features(sent, close) if ("news" in fs_name and sent is not None) else ({}, {})
     last = close.index[-1]
     print(f"Scoring day {last.date()}: {int(tradable.loc[last].sum())} tradable shares")
     mask = tradable.copy(); mask.loc[mask.index != last] = False
-    allf = {**stock_f, **fo_sf, **dl_sf, **cdl_f, **ev_sf, **nw_sf}; alld = {**dated_f, **mood_f, **fo_df, **ev_df, **nw_df}
+    allf = {**stock_f, **fo_sf, **dl_sf, **cdl_f, **a158_f, **ev_sf, **nw_sf}; alld = {**dated_f, **mood_f, **fo_df, **ev_df, **nw_df}
     allf = {k: v for k, v in allf.items() if k in feats}
     alld = {k: v for k, v in alld.items() if k in feats}
     panel = F.to_panel(allf, alld, mask)
