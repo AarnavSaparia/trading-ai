@@ -1,0 +1,55 @@
+name: Retrain live model (monthly)
+
+on:
+  schedule:
+    - cron: "23 4 1 * *"          # 1st of every month, 09:53 IST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt tabulate
+
+      - name: Restore saved price data
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+          restore-keys: prices-
+
+      - name: Refit the chosen model on all history up to today
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m src.retrain
+
+      - name: Save price data for next time
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+
+      - name: Save refreshed model to the repository
+        if: success()
+        run: |
+          git config user.name "trading-ai-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add models
+          git commit -m "Monthly model refresh $(date +%F)" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 10; done
