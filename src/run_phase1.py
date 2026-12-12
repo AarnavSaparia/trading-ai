@@ -185,10 +185,26 @@ def main():
             rows.append(B.metrics(idx_curve, "Nifty 50 index", cap))
     table = pd.DataFrame(rows)
 
-    # 4. pick the best feature set by average unseen-year IC; train final model on all history
+    # 4. pick the best feature set. Not by skill score (IC) alone - a set can rank shares slightly better on
+    #    average yet make less money. Each set gets points for 4 things on the unseen years (after costs):
+    #    smoothness (Sharpe), yearly return (CAGR), average IC, and IC in the last 3 years. Most points wins,
+    #    among the sets that beat buying all tradable shares equally (if none do, among all).
     def avg_ic(r):
         return float(np.nanmean([f["test_IC"] for f in r["folds"]]))
-    best = max(runs, key=avg_ic)
+    def recent_ic(r):
+        fs = sorted(r["folds"], key=lambda f: f["test_year"])[-3:]
+        return float(np.nanmean([f["test_IC"] for f in fs]))
+    ew_m = B.metrics(ew_curve, "ew", cap)
+    perf = pd.DataFrame({"name": [r["name"] for r in runs],
+                         "Sharpe": [rows[i]["Sharpe"] for i in range(len(runs))],
+                         "CAGR": [rows[i]["CAGR_%"] for i in range(len(runs))],
+                         "avg_IC": [avg_ic(r) for r in runs], "recent_IC": [recent_ic(r) for r in runs]})
+    perf["points"] = perf[["Sharpe", "CAGR", "avg_IC", "recent_IC"]].rank().sum(axis=1)
+    perf["beats_equal_weight"] = (perf["CAGR"] > ew_m["CAGR_%"]) & (perf["Sharpe"] > ew_m["Sharpe"])
+    pool = perf[perf["beats_equal_weight"]] if perf["beats_equal_weight"].any() else perf
+    pick = pool.sort_values(["points", "Sharpe"], ascending=False).index[0]
+    best = runs[pick]
+    print("Choosing the model:\n" + perf.round(4).to_string(index=False), flush=True)
     last_fold = max(best["folds"], key=lambda f: f["test_year"])
     params = last_fold.get("params_list") or [last_fold["params"]]
     files, imp = M.train_final(panel, best["FEATS"], params, cfg)
@@ -251,6 +267,10 @@ def main():
           "## How well scores matched reality on unseen years (IC; above 0.02 is useful)", "",
           ic_table.round(4).to_markdown(), "",
           "Average: " + ", ".join(f"{r['name']} {avg_ic(r):.4f}" for r in runs), "",
+          "## How the model was chosen", "",
+          "Points for smoothness (Sharpe), yearly return, average IC and IC in the last 3 years (higher rank = more points); "
+          "only sets that beat buying all tradable shares equally can win.", "",
+          perf.round(4).to_markdown(index=False), "",
           f"## Realistic account for the chosen model ({best['name']})", "",
           f"Whole shares only (leftover stays as cash), {cfg['backtest']['cost_per_side']*100:.2f}% cost per buy/sell, "
           f"{cfg['backtest'].get('stcg_tax', 0.2)*100:.0f}% short-term capital gains tax each year on net profit (losses carried forward), "
