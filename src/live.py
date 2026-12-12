@@ -18,7 +18,7 @@ import pandas as pd
 import yaml
 
 from src import data as D, features as F, backtest as B, fo as FO, delivery as DL
-from src import candles as K, events as E, news_sentiment as NS, alpha158 as A158
+from src import candles as K, events as E, news_sentiment as NS, alpha158 as A158, blend as BL
 
 LIVE = "live"
 HIST_DAYS = 600          # enough history for every rolling feature
@@ -62,6 +62,10 @@ def score_today(prices, market, fo, index, info, cfg, booster, dl=None, ev=None,
     X = panel[feats].values
     preds = [pd.Series(b.predict(X), index=panel.index.get_level_values("ticker")) for b in boosters]
     s = sum(p.rank(pct=True) for p in preds) / len(preds) if len(preds) > 1 else preds[0]
+    w = float(info.get("momentum_blend", 0) or 0)
+    if w:
+        s = BL.blend_today(s, close, tradable, w)
+        print(f"Mixed with 12-month momentum: {int(round((1-w)*100))}% AI + {int(round(w*100))}% momentum")
     return last, s, tradable
 
 
