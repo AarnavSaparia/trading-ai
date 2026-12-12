@@ -9,7 +9,7 @@
   "PASS - Beats 100% of 60 random portfolios (need 95%)",
   "PASS - Probability skill is real after allowing for 24 tries: 94% (need 90%)",
   "PASS - Survives 0.5% costs (24.3% CAGR)",
-  "FAIL - Survives trading a day late (15.0% vs 33.7%)",
+  "FAIL - Survives placing orders a day late (15.0% vs 33.7%) - the plan trades at the close of the day after the signal",
   "PASS - Data includes shares that later stopped trading (331 of 2865); if not, results are flattered (survivorship bias)"
  ],
  "table": [
@@ -114,7 +114,7 @@
    "max_drawdown_%": -61.3
   },
   {
-   "strategy": "Trade one day later (next-day close)",
+   "strategy": "Orders placed one day late (2 days after the signal)",
    "final_value_rs": 172916,
    "total_return_%": 245.8,
    "CAGR_%": 15.0,
@@ -122,7 +122,7 @@
    "max_drawdown_%": -55.4
   },
   {
-   "strategy": "Trade two days later",
+   "strategy": "Orders placed two days late (3 days after the signal)",
    "final_value_rs": 120733,
    "total_return_%": 141.5,
    "CAGR_%": 10.4,

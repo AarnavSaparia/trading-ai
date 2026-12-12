@@ -11,7 +11,7 @@ Unseen period 2018-01-01 to 2026-11-25 (8.9 years). Same settings phase 1 chose,
 - PASS - Beats 100% of 60 random portfolios (need 95%)
 - PASS - Probability skill is real after allowing for 24 tries: 94% (need 90%)
 - PASS - Survives 0.5% costs (24.3% CAGR)
-- FAIL - Survives trading a day late (15.0% vs 33.7%)
+- FAIL - Survives placing orders a day late (15.0% vs 33.7%) - the plan trades at the close of the day after the signal
 - PASS - Data includes shares that later stopped trading (331 of 2865); if not, results are flattered (survivorship bias)
 
 ## Model vs simple rules and indices (same period)
@@ -61,16 +61,16 @@ AI model ahead of equal-weight over rolling 1-year windows 72% of the time; late
 
 ## Robustness
 
-| strategy                               |   final_value_rs |   total_return_% |   CAGR_% |   Sharpe |   max_drawdown_% |
-|:---------------------------------------|-----------------:|-----------------:|---------:|---------:|-----------------:|
-| Cost 0.1% per buy/sell (base 0.2%)     |           837046 |           1574.1 |     37.3 |     1.28 |            -51.7 |
-| Cost 0.3% per buy/sell (base 0.2%)     |           558335 |           1016.7 |     31.2 |     1.11 |            -55.5 |
-| Cost 0.5% per buy/sell (base 0.2%)     |           345557 |            591.1 |     24.3 |     0.92 |            -61.3 |
-| Trade one day later (next-day close)   |           172916 |            245.8 |     15   |     0.64 |            -55.4 |
-| Trade two days later                   |           120733 |            141.5 |     10.4 |     0.49 |            -62.8 |
-| Hold 5 shares instead of 10            |           560655 |           1021.3 |     31.2 |     1    |            -51.3 |
-| Hold 20 shares instead of 10           |           384835 |            669.7 |     25.8 |     1.08 |            -48.7 |
-| Rs 5 lakh account instead of Rs 50,000 |          7088359 |           1317.7 |     34.7 |     1.19 |            -55.2 |
+| strategy                                              |   final_value_rs |   total_return_% |   CAGR_% |   Sharpe |   max_drawdown_% |
+|:------------------------------------------------------|-----------------:|-----------------:|---------:|---------:|-----------------:|
+| Cost 0.1% per buy/sell (base 0.2%)                    |           837046 |           1574.1 |     37.3 |     1.28 |            -51.7 |
+| Cost 0.3% per buy/sell (base 0.2%)                    |           558335 |           1016.7 |     31.2 |     1.11 |            -55.5 |
+| Cost 0.5% per buy/sell (base 0.2%)                    |           345557 |            591.1 |     24.3 |     0.92 |            -61.3 |
+| Orders placed one day late (2 days after the signal)  |           172916 |            245.8 |     15   |     0.64 |            -55.4 |
+| Orders placed two days late (3 days after the signal) |           120733 |            141.5 |     10.4 |     0.49 |            -62.8 |
+| Hold 5 shares instead of 10                           |           560655 |           1021.3 |     31.2 |     1    |            -51.3 |
+| Hold 20 shares instead of 10                          |           384835 |            669.7 |     25.8 |     1.08 |            -48.7 |
+| Rs 5 lakh account instead of Rs 50,000                |          7088359 |           1317.7 |     34.7 |     1.19 |            -55.2 |
 
 ## Luck tests
 
@@ -101,7 +101,7 @@ Shares in the data that stopped trading before the end: 331 of 2,865. By year th
 | 2025 |       26 |
 | 2026 |       12 |
 
-The share list is built from today's NSE/BSE lists. Companies that were delisted earlier are missing, so past results look better than reality (they skip the losers that later vanished).
+Prices were rebuilt from NSE's daily files, so companies that were later delisted or suspended are included (no survivorship bias for NSE shares).
 
 ## Can orders be filled? (order size vs the share's typical daily traded value)
 
@@ -113,4 +113,4 @@ The share list is built from today's NSE/BSE lists. Companies that were delisted
 
 _Simulation only. Past paper results do not promise future profit._
 
-Run time 13.7 min
+Run time 16.9 min
