@@ -118,7 +118,9 @@ def update_from_bhav(prices, max_days=20, until=None, root="data"):
     """Fill the days after the last stored date from bhavcopy files.
     Returns (prices, days_added) - days_added is empty if the exchanges could not be reached."""
     close = prices["Close"]
-    last = close.index.max().date()
+    cnt = close.notna().sum(axis=1)                              # re-fill a half-complete last day too
+    full = cnt.index[(cnt >= 0.6 * cnt.tail(30).median()).values]
+    last = (full[-1] if len(full) else close.index.max()).date()
     until = until or dt.date.today()
     days = [last + dt.timedelta(days=i) for i in range(1, (until - last).days + 1)]
     days = [d for d in days if d.weekday() < 5][-max_days:]
