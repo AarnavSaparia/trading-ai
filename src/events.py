@@ -271,7 +271,25 @@ def event_features(ev, close, volume, tradable=None):
 
     r = ev.get("results", pd.DataFrame())
     if len(r):
-        r = tick(r); r = r[r["ticker"].isin(col_of)].dropna(subset=["published"])
+        r = tick(r)[["ticker", "published"]]
+    # NSE's old results feed thins out from 2025 (new filing format), so a results board meeting with no
+    # results filing within a week counts as the results day too (taken as known the day after the meeting)
+    m0 = ev.get("meetings", pd.DataFrame())
+    if len(m0):
+        m0 = tick(m0)
+        m0 = m0[m0["purpose"].str.contains("result", case=False, na=False)].dropna(subset=["meeting"])
+        m0 = pd.DataFrame({"ticker": m0["ticker"], "published": pd.to_datetime(m0["meeting"]).dt.normalize()}).drop_duplicates()
+        if len(r):
+            rr = r.assign(published=pd.to_datetime(r["published"])).dropna().sort_values("published")
+            mm = m0.sort_values("published")
+            near = pd.merge_asof(mm, rr.rename(columns={"published": "pr"}), left_on="published", right_on="pr",
+                                 by="ticker", direction="nearest", tolerance=pd.Timedelta(days=7))
+            m0 = mm[near["pr"].isna().values]
+            r = pd.concat([rr, m0], ignore_index=True)
+        else:
+            r = m0
+    if len(r):
+        r = r[r["ticker"].isin(col_of)].dropna(subset=["published"])
         r = r.assign(pos=_effective_day(r["published"], days)).query("pos < @T")
         for sym, g in r.groupby("ticker"):
             j = col_of[sym]; ps = np.unique(g["pos"].values)
