@@ -123,7 +123,7 @@ function fillDown_(sh, row, col, formulas, n) {   // formulas: array of R1C1-fre
   var out = [];
   for (var i = 0; i < n; i++) {
     var r = row + i;
-    out.push(formulas.map(function (f) { return f.replace(/\{r\}/g, r).replace(/\{p\}/g, r - 1); }));
+    out.push(formulas.map(function (f) { return af_(f.replace(/\{r\}/g, r).replace(/\{p\}/g, r - 1)); }));
   }
   sh.getRange(row, col, n, formulas.length).setFormulas(out);
 }
@@ -135,6 +135,9 @@ function pnlColours_(sh, a1) {
   rules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0).setFontColor('#c00000').setRanges([rng]).build());
   sh.setConditionalFormatRules(rules);
 }
+
+// Google Sheets needs ARRAYFORMULA for array maths inside LOOKUP / SUMIF (Excel does not)
+function af_(f) { return /LOOKUP\(2,1\/|LET\(/.test(f) ? '=ARRAYFORMULA(' + f.substring(1) + ')' : f; }
 
 var RS = '[$₹]#,##,##0.00;[Red]-[$₹]#,##,##0.00';
 var RS0 = '[$₹]#,##,##0;[Red]-[$₹]#,##,##0';
@@ -224,7 +227,7 @@ function buildTrades_() {
   var out = [];
   for (var i = 0; i < ROWS; i++) {
     var r = r0 + i, q = 2 + i;
-    out.push(f.map(function (x) { return x.replace(/\{r\}/g, r).replace(/\{p\}/g, r - 1).replace(/\{q\}/g, q); }));
+    out.push(f.map(function (x) { return af_(x.replace(/\{r\}/g, r).replace(/\{p\}/g, r - 1).replace(/\{q\}/g, q)); }));
   }
   sh.getRange(r0, 1, ROWS, f.length).setFormulas(out);
   sh.getRange('A5:A' + last).setNumberFormat('dd-mmm-yyyy');
@@ -251,8 +254,8 @@ function buildHoldings_() {
   header_(sh, 4, ['Ticker', 'Shares', 'Avg cost', 'Invested', 'Live price', 'Market value', 'Unrealised P&L',
                   'Unrealised %', 'Weight', "Today's change", 'First bought', 'Days held', 'Price trend (3 months)']);
   var TH = "'Trade History'";
-  sh.getRange('A5').setFormula('=IFERROR(LET(t,UNIQUE(FILTER(' + TH + '!B5:B,' + TH + '!B5:B<>"")),q,SUMIF(' + TH +
-    '!B5:B,t,' + TH + '!J5:J),SORT(FILTER(t,q>0))),"")');
+  sh.getRange('A5').setFormula(af_('=IFERROR(LET(t,UNIQUE(FILTER(' + TH + '!B5:B,' + TH + '!B5:B<>"")),q,SUMIF(' + TH +
+    '!B5:B,t,' + TH + '!J5:J),SORT(FILTER(t,q>0))),"")'));
   var last = 4 + HROWS;
   var f = [
     '=IF(A{r}="","",SUMIF(' + TH + '!B$5:B,A{r},' + TH + '!J$5:J))',
@@ -352,7 +355,7 @@ function buildMaster_() {
     '=IF(G{r}="","",IFERROR(COUNTIFS(' + TH + '!B$5:B,G{r},' + TH + '!D$5:D,"SELL",' + TH + '!O$5:O,">0")/COUNTIFS(' + TH + '!B$5:B,G{r},' + TH + '!D$5:D,"SELL"),""))',
     '=IF(G{r}="","",IF(L{r}>0,"Holding","Closed"))'];
   var out = [];
-  for (var i = 0; i < 600; i++) { var r = 6 + i; out.push(g.map(function (x) { return x.replace(/\{r\}/g, r); })); }
+  for (var i = 0; i < 600; i++) { var r = 6 + i; out.push(g.map(function (x) { return af_(x.replace(/\{r\}/g, r)); })); }
   sh.getRange(6, 8, 600, g.length).setFormulas(out);
   ['I', 'J', 'K', 'M', 'N'].forEach(function (c) { sh.getRange(c + '6:' + c + '605').setNumberFormat(RS0); });
   sh.getRange('O6:O605').setNumberFormat('0%'); pnlColours_(sh, 'K6:N605');
@@ -384,7 +387,7 @@ function buildMaster_() {
     ['Turnover (bought / starting capital)', '=IFERROR(SUMIF(' + TH + '!D5:D,"BUY",' + TH + '!G5:G)/Capital,"")', '0.0"x"']];
   risk.forEach(function (row, i) {
     sh.getRange(33 + i, 18).setValue(row[0]);
-    sh.getRange(33 + i, 21).setFormula(row[1]).setNumberFormat(row[2]).setFontWeight('bold');
+    sh.getRange(33 + i, 21).setFormula(af_(row[1])).setNumberFormat(row[2]).setFontWeight('bold');
   });
   sh.getRange('R33:U' + (32 + risk.length)).setBackground(C.grey);
   sh.setFrozenRows(5); sh.setColumnWidths(1, 21, 105); sh.setColumnWidth(6, 20); sh.setColumnWidth(17, 20); sh.setColumnWidth(18, 210);
@@ -415,7 +418,7 @@ function buildShare_() {
     ['Number of trades', '=IF($B$4="","",COUNTIF(' + TH + '!B5:B,$B$4))', '0']];
   stats.forEach(function (s, i) {
     sh.getRange(6 + i, 1).setValue(s[0]);
-    sh.getRange(6 + i, 2).setFormula(s[1]).setNumberFormat(s[2]).setFontWeight('bold');
+    sh.getRange(6 + i, 2).setFormula(af_(s[1])).setNumberFormat(s[2]).setFontWeight('bold');
   });
   sh.getRange('A6:B13').setBackground(C.grey); pnlColours_(sh, 'B9:B12');
   sh.getRange('D4').setValue('Price, last 6 months').setFontWeight('bold');
@@ -454,7 +457,7 @@ function buildOverview_() {
   sh.getRange('C4').setValue('').setBackground(C.navy);
   k.forEach(function (row, i) {
     sh.getRange(5 + i, 2).setValue(row[0]);
-    sh.getRange(5 + i, 3).setFormula(row[1]).setNumberFormat(row[2]).setFontWeight('bold').setHorizontalAlignment('right');
+    sh.getRange(5 + i, 3).setFormula(af_(row[1])).setNumberFormat(row[2]).setFontWeight('bold').setHorizontalAlignment('right');
   });
   sh.getRange('B8:C8').setBackground(C.light).setFontSize(12);
   sh.getRange('B11:C11').setBackground(C.light).setFontSize(12);
@@ -476,7 +479,7 @@ function buildOverview_() {
   sh.getRange('C18').setBackground(C.navy);
   m.forEach(function (row, i) {
     sh.getRange(19 + i, 2).setValue(row[0]);
-    sh.getRange(19 + i, 3).setFormula(row[1]).setNumberFormat(row[2]).setFontWeight('bold').setHorizontalAlignment('right');
+    sh.getRange(19 + i, 3).setFormula(af_(row[1])).setNumberFormat(row[2]).setFontWeight('bold').setHorizontalAlignment('right');
   });
   pnlColours_(sh, 'C20:C22');
 
