@@ -39,6 +39,9 @@ features:
   fo_download_minutes: 120       # first run downloads ~15 years of daily F&O files; later runs only new days
   delivery: true                 # add NSE delivery % (share of volume taken into demat)
   delivery_download_minutes: 60  # first run downloads past years of daily files; later runs only new days
+  candles: true                  # candlestick and chart patterns (hammer, engulfing, breakouts, support/resistance ...)
+  events: true                   # company results dates and reaction, board meetings, dividends, bonus, splits (events/ folder)
+  news: false                    # news tone from FinBERT - turn on after ~6 months of recorded headlines
   compare_with_price_only: true  # also run the price-only model and show all in the report
 
 seed: 7
