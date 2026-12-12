@@ -154,6 +154,10 @@ def main():
     meth_of = {"Equal split": "equal", "More money in higher-scored picks": "confidence",
                "More money in steadier shares": "risk", "Score + steadiness combined": "confidence_risk"}
     real_curves[meth_of[best_split]][1].to_csv("reports/phase1_real_trades.csv", index=False)
+    rc = (real_curves[meth_of[best_split]][0] * cap).round(2).rename("account_value_rs").to_frame()
+    if idx_curve is not None:
+        rc["nifty_same_money_rs"] = (idx_curve.reindex(rc.index).ffill() * cap).round(2)
+    rc.to_csv("reports/phase1_real_curve.csv", index_label="date")
     real_table.to_csv("reports/phase1_real_account.csv", index=False)
     info = json.load(open("models/daily_ranker_info.json")); info["best_split"] = meth_of[best_split]
     json.dump(info, open("models/daily_ranker_info.json", "w"), indent=1, default=str)
