@@ -52,7 +52,10 @@ def score_today(prices, market, fo, index, info, cfg, booster, dl=None):
             panel[f] = np.nan
     if not len(panel):
         return last, pd.Series(dtype=float), tradable
-    s = pd.Series(booster.predict(panel[feats].values), index=panel.index.get_level_values("ticker"))
+    boosters = booster if isinstance(booster, list) else [booster]
+    X = panel[feats].values
+    preds = [pd.Series(b.predict(X), index=panel.index.get_level_values("ticker")) for b in boosters]
+    s = sum(p.rank(pct=True) for p in preds) / len(preds) if len(preds) > 1 else preds[0]
     return last, s, tradable
 
 
@@ -70,7 +73,9 @@ def main():
     os.makedirs(LIVE, exist_ok=True)
     import lightgbm as lgb
     info = json.load(open("models/daily_ranker_info.json"))
-    booster = lgb.Booster(model_file="models/daily_ranker.txt")
+    files = info.get("model_files") or ["models/daily_ranker.txt"]
+    booster = [lgb.Booster(model_file=f) for f in files]
+    print(f"Using {len(booster)} model(s) averaged")
     feats = info["features"]
     need_fo = "F&O" in info["feature_set"]
     need_dl = "delivery" in info["feature_set"]
