@@ -95,21 +95,28 @@ def bse_get(s, path):
 def bse_month(s, kind, a, b, codes):
     """One month of BSE results announcements or corporate actions, as normalised rows with a ticker column."""
     f, t = a.strftime("%Y%m%d"), b.strftime("%Y%m%d"); out = []
-    if kind == "results":
-        page, seen = 1, set()
-        while page <= 400:                               # keep paging until a page comes back empty or repeats
-            j = bse_get(s, f"/AnnSubCategoryGetData/w?pageno={page}&strCat=Result&strPrevDate={f}&strScrip=&strSearch=P&strToDate={t}&strType=C&subcategory=-1")
-            rows = j.get("Table", []) if isinstance(j, dict) else []
-            ids = {str(r.get("NEWSID", "")) + str(r.get("SCRIP_CD", "")) for r in rows}
-            if not rows or ids <= seen:
-                break
-            seen |= ids
-            for r in rows:
-                tk = codes.get(str(r.get("SCRIP_CD", "")).strip())
-                if tk:
-                    out.append({"ticker": tk, "published": pd.to_datetime(r.get("DissemDT") or r.get("NEWS_DT"), errors="coerce"),
-                                "period_end": pd.NaT, "consolidated": "", "audited": ""})
-            page += 1; time.sleep(0.25)
+    if kind == "results":                                # one day at a time: ~7x faster per page than a month range
+        day = a
+        while day <= b:
+            ds = day.strftime("%Y%m%d"); page, pages = 1, 1
+            while page <= pages and page <= 60:
+                j = bse_get(s, f"/AnnSubCategoryGetData/w?pageno={page}&strCat=Result&strPrevDate={ds}&strScrip=&strSearch=P&strToDate={ds}&strType=C&subcategory=-1")
+                rows = j.get("Table", []) if isinstance(j, dict) else []
+                if page == 1:
+                    try:
+                        total = int((j.get("Table1") or [{}])[0].get("ROWCNT") or len(rows))
+                    except Exception:
+                        total = len(rows)
+                    pages = max(1, -(-total // 50))
+                if not rows:
+                    break
+                for r in rows:
+                    tk = codes.get(str(r.get("SCRIP_CD", "")).strip())
+                    if tk:
+                        out.append({"ticker": tk, "published": pd.to_datetime(r.get("DissemDT") or r.get("NEWS_DT"), errors="coerce"),
+                                    "period_end": pd.NaT, "consolidated": "", "audited": ""})
+                page += 1; time.sleep(0.15)
+            day += dt.timedelta(days=1)
     elif kind == "actions":
         j = bse_get(s, f"/DefaultData/w?Fdate={f}&Purposecode=&TDate={t}&ddlcategorys=E&ddlindustrys=&scripcode=&segment=0&strSearch=S")
         rows = j if isinstance(j, list) else (j.get("Table", []) if isinstance(j, dict) else [])
