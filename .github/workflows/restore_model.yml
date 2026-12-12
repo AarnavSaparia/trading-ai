@@ -1,0 +1,39 @@
+name: Restore an earlier model and report
+
+# Puts the model files and Phase 1 report from an earlier commit back as the live ones.
+# Use it when a later run replaced a better model. Fully reversible (run it again with another commit).
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit whose models/ and reports/ should become live again"
+        required: true
+        default: "0332f19352"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore models and reports
+        run: |
+          git checkout "${{ github.event.inputs.commit }}" -- models reports
+          echo "Restored model:"; python3 -c "import json;i=json.load(open('models/daily_ranker_info.json'));print(i['feature_set'], len(i['features']), 'inputs')"
+      - name: Save to the repository
+        run: |
+          git config user.name "trading-ai-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add models reports
+          git commit -m "Restore model and report from ${{ github.event.inputs.commit }}" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 10; done
