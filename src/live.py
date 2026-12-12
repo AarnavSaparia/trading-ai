@@ -18,7 +18,7 @@ import pandas as pd
 import yaml
 
 from src import data as D, features as F, backtest as B, fo as FO, delivery as DL
-from src import candles as K, events as E, news_sentiment as NS, alpha158 as A158, blend as BL
+from src import candles as K, events as E, news_sentiment as NS, alpha158 as A158, blend as BL, learn as L
 
 LIVE = "live"
 HIST_DAYS = 600          # enough history for every rolling feature
@@ -135,6 +135,12 @@ def main():
         scores = row if scores.empty else pd.concat([scores, row]).sort_index()
         scores.to_parquet(os.path.join(LIVE, "scores.parquet"))
 
+    # learning loop: how good were the scores from 5+ trading days ago, now that the results are known?
+    sk = L.live_skill(scores, close, cfg["model"]["horizon_days"], cfg["backtest"]["top_k"])
+    sk.to_csv(L.SKILL, index=False)
+    learn = L.skill_summary(sk)
+    print("Learning check:", learn)
+
     # replay the account since the first live day with the back-test simulator
     method = a.method or info.get("best_split", "equal")
     tradable = F.tradable_mask(prices, cfg)
@@ -163,7 +169,8 @@ def main():
     pd.DataFrame([["capital", cap], ["start_date", start.strftime("%Y-%m-%d")], ["last_update", day.strftime("%Y-%m-%d")],
                   ["tax_paid", round(float(tax), 2)], ["cost_per_side", cfg["backtest"]["cost_per_side"]],
                   ["money_split", method], ["model", info.get("feature_set", "")],
-                  ["account_value_close", round(float(curve.iloc[-1] * cap), 2)]],
+                  ["account_value_close", round(float(curve.iloc[-1] * cap), 2)]]
+                 + [[k, v] for k, v in learn.items()] + [["model_retrained_on", info.get("retrained_on", "")]],
                  columns=["key", "value"]).to_csv(os.path.join(LIVE, "account.csv"), index=False)
     top15 = s.sort_values(ascending=False).head(15)
     pd.DataFrame({"rank": range(1, len(top15) + 1), "ticker": top15.index, "score": top15.values.round(5)}).to_csv(
@@ -181,6 +188,10 @@ def main():
               h.to_markdown(index=False) if len(h) else "(none yet - first buys happen at the next close)",
               "", "## Today's top 15 by model score", "",
               pd.DataFrame({"ticker": top.index, "score": top.values.round(4)}).to_markdown(index=False),
+              "", "## Learning check (scores vs what really happened 5 trading days later)", "",
+              f"Status: **{learn['learning_status']}**", "",
+              f"Days measured: {learn['live_days_measured']} | average IC (last 60): {learn['live_skill_ic']} | "
+              f"top 10 vs market per 5 days: {learn['live_top10_vs_market_%']}% | model last re-learned: {info.get('retrained_on', 'phase 1')}",
               "", "## Last 20 trades", "", log.tail(20).to_markdown(index=False) if len(log) else "(none yet)"]
     open(os.path.join(LIVE, "summary.md"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines[:8]))
