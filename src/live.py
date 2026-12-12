@@ -18,12 +18,13 @@ import pandas as pd
 import yaml
 
 from src import data as D, features as F, backtest as B, fo as FO, delivery as DL
+from src import candles as K, events as E, news_sentiment as NS
 
 LIVE = "live"
 HIST_DAYS = 600          # enough history for every rolling feature
 
 
-def score_today(prices, market, fo, index, info, cfg, booster, dl=None):
+def score_today(prices, market, fo, index, info, cfg, booster, dl=None, ev=None, sent=None):
     """Score the most recent day only. Returns Series ticker -> score."""
     # use the latest day that is complete (a half-filled last row would leave almost nothing tradable)
     cnt = prices["Close"].notna().sum(axis=1)
@@ -40,10 +41,14 @@ def score_today(prices, market, fo, index, info, cfg, booster, dl=None):
     if dl is not None and len(dl):
         dl = dl[pd.to_datetime(dl["date"]) >= close.index[0]]
     dl_sf = DL.delivery_features(dl, close, tradable) if dl is not None else {}
+    fs_name = info["feature_set"]
+    cdl_f = K.candle_features(prices) if "candles" in fs_name else {}
+    ev_sf, ev_df = E.event_features(ev, close, prices["Volume"], tradable) if ("events" in fs_name and ev is not None) else ({}, {})
+    nw_sf, nw_df = NS.news_features(sent, close) if ("news" in fs_name and sent is not None) else ({}, {})
     last = close.index[-1]
     print(f"Scoring day {last.date()}: {int(tradable.loc[last].sum())} tradable shares")
     mask = tradable.copy(); mask.loc[mask.index != last] = False
-    allf = {**stock_f, **fo_sf, **dl_sf}; alld = {**dated_f, **mood_f, **fo_df}
+    allf = {**stock_f, **fo_sf, **dl_sf, **cdl_f, **ev_sf, **nw_sf}; alld = {**dated_f, **mood_f, **fo_df, **ev_df, **nw_df}
     allf = {k: v for k, v in allf.items() if k in feats}
     alld = {k: v for k, v in alld.items() if k in feats}
     panel = F.to_panel(allf, alld, mask)
@@ -79,12 +84,14 @@ def main():
     feats = info["features"]
     need_fo = "F&O" in info["feature_set"]
     need_dl = "delivery" in info["feature_set"]
+    ev = sent = None
 
     if a.synthetic:
         prices, index = D.synthetic_prices()
         market = D.synthetic_market(index)
         fo = FO.synthetic_fo(prices["Close"]) if need_fo else None
         dl = DL.synthetic_delivery(prices["Close"]) if need_dl else None
+        ev = E.synthetic_events(prices["Close"]) if "events" in info["feature_set"] else None
     else:
         from src import universe as U
         tickers = U.build_universe(cfg)["ticker"].tolist()
@@ -103,12 +110,16 @@ def main():
                 dl = DL.update_delivery(prices["Close"].index[-HIST_DAYS:], max_minutes=15)
             except Exception as e:
                 print("WARNING: delivery data not available today:", e)
+        if "events" in info["feature_set"]:
+            ev = E.load()
+        if "news" in info["feature_set"]:
+            sent = NS.load()
     cnt = prices["Close"].notna().sum(axis=1)                 # ignore a half-filled last day everywhere
     lastfull = cnt.index[(cnt >= 0.6 * cnt.tail(30).median()).values][-1]
     prices = {k: v.loc[:lastfull] for k, v in prices.items()}
     close = prices["Close"]
 
-    day, s, _ = score_today(prices, market, fo, index, info, cfg, booster, dl)
+    day, s, _ = score_today(prices, market, fo, index, info, cfg, booster, dl, ev, sent)
     print(f"Scored {len(s)} tradable shares for {day.date()}")
     scores = load_scores()
     if len(s):
