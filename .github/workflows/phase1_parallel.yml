@@ -5,6 +5,8 @@ name: Phase 1 (parallel) - train and test daily ranker
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "17 21 1 1,4,7,10 *"   # every quarter (2nd of Jan/Apr/Jul/Oct, 02:47 IST): full new model search
 
 permissions:
   contents: write
@@ -100,6 +102,11 @@ jobs:
         if: success()
         run: |
           rm -rf reports/parts
+          if grep -q "^NOT YET" reports/phase1_report.md || ! grep -q "PASSED" reports/phase1_report.md; then
+            echo "New model did not pass - keeping the current live model"
+            git checkout -- models && git clean -fdq models
+            echo -e "\n**The live model was NOT replaced** (this search did not pass)." >> reports/phase1_report.md
+          fi
           git config user.name "trading-ai-bot"
           git config user.email "actions@users.noreply.github.com"
           git add reports models
