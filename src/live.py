@@ -25,7 +25,12 @@ HIST_DAYS = 600          # enough history for every rolling feature
 
 def score_today(prices, market, fo, index, info, cfg, booster, dl=None):
     """Score the most recent day only. Returns Series ticker -> score."""
-    prices = {k: v.tail(HIST_DAYS) for k, v in prices.items()}
+    # use the latest day that is complete (a half-filled last row would leave almost nothing tradable)
+    cnt = prices["Close"].notna().sum(axis=1)
+    full = cnt >= 0.6 * cnt.tail(30).median()
+    lastfull = cnt.index[full.values][-1]
+    print("Shares with a price, last 5 days:", {d.strftime("%Y-%m-%d"): int(n) for d, n in cnt.tail(5).items()})
+    prices = {k: v.loc[:lastfull].tail(HIST_DAYS) for k, v in prices.items()}
     close = prices["Close"]
     tradable = F.tradable_mask(prices, cfg)
     stock_f, dated_f = F.build_features(prices, index, tradable)
@@ -36,6 +41,7 @@ def score_today(prices, market, fo, index, info, cfg, booster, dl=None):
         dl = dl[pd.to_datetime(dl["date"]) >= close.index[0]]
     dl_sf = DL.delivery_features(dl, close, tradable) if dl is not None else {}
     last = close.index[-1]
+    print(f"Scoring day {last.date()}: {int(tradable.loc[last].sum())} tradable shares")
     mask = tradable.copy(); mask.loc[mask.index != last] = False
     allf = {**stock_f, **fo_sf, **dl_sf}; alld = {**dated_f, **mood_f, **fo_df}
     allf = {k: v for k, v in allf.items() if k in feats}
@@ -92,6 +98,9 @@ def main():
                 dl = DL.update_delivery(prices["Close"].index[-HIST_DAYS:], max_minutes=15)
             except Exception as e:
                 print("WARNING: delivery data not available today:", e)
+    cnt = prices["Close"].notna().sum(axis=1)                 # ignore a half-filled last day everywhere
+    lastfull = cnt.index[(cnt >= 0.6 * cnt.tail(30).median()).values][-1]
+    prices = {k: v.loc[:lastfull] for k, v in prices.items()}
     close = prices["Close"]
 
     day, s, _ = score_today(prices, market, fo, index, info, cfg, booster, dl)
@@ -100,7 +109,9 @@ def main():
     if len(s):
         row = s.rename(day).to_frame().T
         row.index.name = "date"
-        scores = row if scores.empty else pd.concat([scores[scores.index != day], row]).sort_index()
+        if not scores.empty:
+            scores = scores[(scores.index != day) & (scores.notna().sum(axis=1) >= 50)]   # drop any broken earlier day
+        scores = row if scores.empty else pd.concat([scores, row]).sort_index()
         scores.to_parquet(os.path.join(LIVE, "scores.parquet"))
 
     # replay the account since the first live day with the back-test simulator
