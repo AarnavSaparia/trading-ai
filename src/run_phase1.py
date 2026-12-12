@@ -9,6 +9,7 @@ import pandas as pd
 import yaml
 
 from src import data as D, features as F, backtest as B, model as M, fo as FO, delivery as DL
+from src import candles as K, events as E, news_sentiment as NS
 
 
 def evaluate(name, panel, FEATS, close, tradable, cfg, budget=None):
@@ -78,12 +79,22 @@ def main():
     use_fo = len(fo_sf) > 0
     dl_sf = DL.delivery_features(dl, close, tradable) if fcfg.get("delivery") else {}
     use_dl = len(dl_sf) > 0
+    cdl_f = K.candle_features(prices) if fcfg.get("candles") else {}
+    ev_sf, ev_df = {}, {}
+    if fcfg.get("events"):
+        ev = E.synthetic_events(close) if a.synthetic else E.load()
+        if len(ev.get("results", [])):
+            ev_sf, ev_df = E.event_features(ev, close, prices["Volume"], tradable)
+            print(f"Company results on file: {len(ev['results']):,} | meetings {len(ev['meetings']):,} | actions {len(ev['actions']):,}")
+        else:
+            print("WARNING: no company results on file yet (run the 'Download company results' workflow)")
+    nw_sf, nw_df = NS.news_features(NS.load(), close) if (fcfg.get("news") and not a.synthetic) else ({}, {})
     H = cfg["model"]["horizon_days"]
     fwd = (close.shift(-H) / close - 1).where(tradable)
     fwd_rel = fwd.sub(fwd.mean(axis=1), axis=0)          # beat the average tradable share
     del fwd
     print(f"Shares: {close.shape[1]:,} | avg tradable per day: {tradable.sum(axis=1).mean():.0f}", flush=True)
-    panel = F.to_panel({**stock_f, **fo_sf, **dl_sf}, {**dated_f, **mood_f, **fo_df}, tradable, fwd_rel).dropna(subset=["ret_20", "vol_20"])
+    panel = F.to_panel({**stock_f, **fo_sf, **dl_sf, **cdl_f, **ev_sf, **nw_sf}, {**dated_f, **mood_f, **fo_df, **ev_df, **nw_df}, tradable, fwd_rel).dropna(subset=["ret_20", "vol_20"])
     del fwd_rel
     if a.shuffle_labels:
         panel["y"] = panel.groupby(level="date")["y"].transform(lambda s: s.sample(frac=1, random_state=1).values)
@@ -91,18 +102,24 @@ def main():
     price_feats = list(stock_f) + list(dated_f)
     mood_feats, fo_feats = list(mood_f), list(fo_sf) + list(fo_df)
     dl_feats = list(dl_sf)
-    sets = [("Price only", price_feats)] if (fcfg.get("compare_with_price_only", True) or not (use_mood or use_fo or use_dl)) else []
-    if use_mood:
-        sets.append(("Price + market mood", price_feats + mood_feats))
-    if use_fo:
-        sets.append(("Price + F&O", price_feats + fo_feats))
-    if use_dl:
-        sets.append(("Price + delivery", price_feats + dl_feats))
-    if use_mood and use_fo:
-        sets.append(("Price + market mood + F&O", price_feats + mood_feats + fo_feats))
-    if use_dl and (use_mood or use_fo):
-        name = "Price" + (" + market mood" if use_mood else "") + (" + F&O" if use_fo else "") + " + delivery"
-        sets.append((name, price_feats + (mood_feats if use_mood else []) + (fo_feats if use_fo else []) + dl_feats))
+    extra = [(n, fs) for n, fs in (("candles", list(cdl_f)), ("events", list(ev_sf) + list(ev_df)), ("news", list(nw_sf) + list(nw_df))) if fs]
+    base_name = "Price" + (" + market mood" if use_mood else "") + (" + F&O" if use_fo else "") + (" + delivery" if use_dl else "")
+    base = price_feats + (mood_feats if use_mood else []) + (fo_feats if use_fo else []) + (dl_feats if use_dl else [])
+    sets = [("Price only", price_feats)] if (fcfg.get("compare_with_price_only", True) and base_name != "Price") else []
+    if not extra:                                       # no new data groups: compare each data group on its own
+        if use_mood:
+            sets.append(("Price + market mood", price_feats + mood_feats))
+        if use_fo:
+            sets.append(("Price + F&O", price_feats + fo_feats))
+        if use_dl:
+            sets.append(("Price + delivery", price_feats + dl_feats))
+        if use_mood and use_fo:
+            sets.append(("Price + market mood + F&O", price_feats + mood_feats + fo_feats))
+    sets.append((base_name, base))
+    for n, fs in extra:                                 # each new data group added to the base on its own
+        sets.append((f"{base_name} + {n}", base + fs))
+    if len(extra) > 1:
+        sets.append((base_name + "".join(f" + {n}" for n, _ in extra), base + [f for _, fs in extra for f in fs]))
     each = cfg["model"]["time_budget_minutes"] / len(sets)
     print(f"Comparing {len(sets)} data sets, about {each:.0f} min of model search each", flush=True)
     runs = [evaluate(n, panel, fs, close, tradable, cfg, budget=each) for n, fs in sets]
