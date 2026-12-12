@@ -1,0 +1,79 @@
+name: Rebuild price history (incl. delisted companies)
+
+# Downloads every NSE daily price file from 2012 (one machine per year, in parallel),
+# follows companies through renames and splits, keeps the ones later delisted, and replaces the
+# price tables only if they match the old prices closely (old tables kept in data/pre_rebuild/).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        year: [2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Download NSE daily files for ${{ matrix.year }}
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m src.rebuild_history --year ${{ matrix.year }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.year }}
+          path: rebuild/raw_${{ matrix.year }}.parquet
+          retention-days: 7
+
+  combine:
+    needs: download
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    concurrency:
+      group: live
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore saved price data
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+          restore-keys: prices-
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: raw-*
+          path: rebuild
+          merge-multiple: true
+      - name: Build adjusted prices, check against old data, save if good
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m src.rebuild_history --combine
+      - name: Save the new price data
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+      - name: Save the rebuild report
+        run: |
+          git config user.name "trading-ai-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add reports/rebuild_report.md
+          git commit -m "Price history rebuild report $(date +%F)" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 10; done
