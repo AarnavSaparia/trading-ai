@@ -52,12 +52,16 @@ def parse_bse(text):
 
 
 def latest_bse_bhavcopy(max_back=10):
+    """Most recent BSE bhavcopy that is a real CSV (on holidays BSE may return an HTML page)."""
     day = dt.date.today()
     for _ in range(max_back):
         try:
-            return _get(BSE_BHAV_URL.format(d=day.strftime("%Y%m%d")))
+            text = _get(BSE_BHAV_URL.format(d=day.strftime("%Y%m%d")))
+            if len(parse_bse(text)) > 100:
+                return text
         except Exception:
-            day -= dt.timedelta(days=1)
+            pass
+        day -= dt.timedelta(days=1)
     raise RuntimeError("Could not download a BSE bhavcopy from the last %d days" % max_back)
 
 
