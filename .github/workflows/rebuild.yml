@@ -6,12 +6,21 @@ name: Rebuild price history (incl. delisted companies)
 
 on:
   workflow_dispatch:
+    inputs:
+      reuse_run:
+        description: "Reuse the yearly downloads of this earlier run id (blank = download again)"
+        default: ""
+      check_only:
+        description: "Only check, never replace the price tables"
+        default: "false"
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   download:
+    if: ${{ inputs.reuse_run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -38,6 +47,7 @@ jobs:
 
   combine:
     needs: download
+    if: ${{ always() && (needs.download.result == 'success' || needs.download.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     concurrency:
@@ -61,10 +71,12 @@ jobs:
           pattern: raw-*
           path: rebuild
           merge-multiple: true
+          run-id: ${{ inputs.reuse_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Build adjusted prices, check against old data, save if good
         env:
           PYTHONUNBUFFERED: "1"
-        run: python -m src.rebuild_history --combine
+        run: python -m src.rebuild_history --combine ${{ inputs.check_only == 'true' && '--check-only' || '' }}
       - name: Save the new price data
         uses: actions/cache/save@v4
         with:
