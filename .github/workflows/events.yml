@@ -24,10 +24,13 @@ jobs:
           cache: pip
       - run: pip install pandas pyarrow requests
       - name: Download from NSE (first run fetches 2012 onwards)
+        timeout-minutes: 215            # stop in time so the save step below always runs; next run continues
+        continue-on-error: true
         env:
           PYTHONUNBUFFERED: "1"
         run: python -m src.events
       - name: Save to the repository
+        if: always()
         run: |
           git config user.name "trading-ai-bot"
           git config user.email "actions@users.noreply.github.com"
