@@ -9,7 +9,7 @@ import pandas as pd
 import yaml
 
 from src import data as D, features as F, backtest as B, model as M, fo as FO, delivery as DL
-from src import candles as K, events as E, news_sentiment as NS
+from src import candles as K, events as E, news_sentiment as NS, alpha158 as A158
 
 
 def evaluate(name, panel, FEATS, close, tradable, cfg, budget=None):
@@ -80,6 +80,7 @@ def main():
     dl_sf = DL.delivery_features(dl, close, tradable) if fcfg.get("delivery") else {}
     use_dl = len(dl_sf) > 0
     cdl_f = K.candle_features(prices) if fcfg.get("candles") else {}
+    a158_f = A158.alpha158_features(prices) if fcfg.get("alpha158") else {}
     ev_sf, ev_df = {}, {}
     if fcfg.get("events"):
         ev = E.synthetic_events(close) if a.synthetic else E.load()
@@ -94,7 +95,7 @@ def main():
     fwd_rel = fwd.sub(fwd.mean(axis=1), axis=0)          # beat the average tradable share
     del fwd
     print(f"Shares: {close.shape[1]:,} | avg tradable per day: {tradable.sum(axis=1).mean():.0f}", flush=True)
-    panel = F.to_panel({**stock_f, **fo_sf, **dl_sf, **cdl_f, **ev_sf, **nw_sf}, {**dated_f, **mood_f, **fo_df, **ev_df, **nw_df}, tradable, fwd_rel).dropna(subset=["ret_20", "vol_20"])
+    panel = F.to_panel({**stock_f, **fo_sf, **dl_sf, **cdl_f, **a158_f, **ev_sf, **nw_sf}, {**dated_f, **mood_f, **fo_df, **ev_df, **nw_df}, tradable, fwd_rel).dropna(subset=["ret_20", "vol_20"])
     del fwd_rel
     if a.shuffle_labels:
         panel["y"] = panel.groupby(level="date")["y"].transform(lambda s: s.sample(frac=1, random_state=1).values)
@@ -102,7 +103,7 @@ def main():
     price_feats = list(stock_f) + list(dated_f)
     mood_feats, fo_feats = list(mood_f), list(fo_sf) + list(fo_df)
     dl_feats = list(dl_sf)
-    extra = [(n, fs) for n, fs in (("candles", list(cdl_f)), ("events", list(ev_sf) + list(ev_df)), ("news", list(nw_sf) + list(nw_df))) if fs]
+    extra = [(n, fs) for n, fs in (("candles", list(cdl_f)), ("alpha158", list(a158_f)), ("events", list(ev_sf) + list(ev_df)), ("news", list(nw_sf) + list(nw_df))) if fs]
     base_name = "Price" + (" + market mood" if use_mood else "") + (" + F&O" if use_fo else "") + (" + delivery" if use_dl else "")
     base = price_feats + (mood_feats if use_mood else []) + (fo_feats if use_fo else []) + (dl_feats if use_dl else [])
     sets = [("Price only", price_feats)] if (fcfg.get("compare_with_price_only", True) and base_name != "Price") else []
