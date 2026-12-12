@@ -159,6 +159,37 @@ def compare(new_close, old_close):
             "share_days_return_gap_over_5pct": float((big > 0.05).sum().sum() / max(big.notna().sum().sum(), 1))}
 
 
+def diagnose(new_close, old_close, raw):
+    """Where do the rebuilt and old prices disagree, and which side looks wrong?"""
+    common = [t for t in new_close.columns if t in old_close.columns]
+    rn = new_close[common].pct_change(fill_method=None); ro = old_close[common].reindex(rn.index).pct_change(fill_method=None)
+    both = rn.notna() & ro.notna()
+    corr = rn.corrwith(ro).dropna()
+    live = both & (ro != 0) & (rn != 0)                      # leave out days one side shows no trade
+    corr_live = rn.where(live).corrwith(ro.where(live)).dropna()
+    gap = (rn - ro).abs().where(both)
+    nj = (rn.abs() > 0.2) & (ro.abs() < 0.08) & both          # rebuilt jumps, old calm
+    oj = (ro.abs() > 0.2) & (rn.abs() < 0.08) & both          # old jumps, rebuilt calm
+    bj = (gap > 0.2) & (rn.abs() > 0.2) & (ro.abs() > 0.2)
+    n = max(int(both.sum().sum()), 1)
+    # days since the share last traded on NSE (long gaps make one-day returns differ)
+    td = raw.sort_values(["ticker", "date"]).assign(gapdays=lambda d: d.groupby("ticker")["date"].diff().dt.days)
+    gd = td.pivot_table(index="date", columns="ticker", values="gapdays", aggfunc="last").reindex_like(rn)
+    nj_after_gap = int((nj & (gd > 7)).sum().sum())
+    st = nj.stack(); st = st[st]
+    ex = [(t, d.date(), round(float(rn.at[d, t]) * 100, 1), round(float(ro.at[d, t]) * 100, 1)) for d, t in st.index[:25]]
+    st2 = oj.stack(); st2 = st2[st2]
+    ex2 = [(t, d.date(), round(float(rn.at[d, t]) * 100, 1), round(float(ro.at[d, t]) * 100, 1)) for d, t in st2.index[:15]]
+    out = {"share_corr_above_0.98_on_days_both_traded": float((corr_live > 0.98).mean()) if len(corr_live) else float("nan"),
+           "median_corr_on_days_both_traded": float(corr_live.median()) if len(corr_live) else float("nan"),
+           "corr_deciles": [round(float(x), 3) for x in corr.quantile([.05, .1, .2, .3, .5]).values],
+           "share_days_compared": n,
+           "rebuilt_jumps_old_calm": int(nj.sum().sum()), "of_which_after_a_trading_gap": nj_after_gap,
+           "old_jumps_rebuilt_calm": int(oj.sum().sum()), "both_jump_differently": int(bj.sum().sum()),
+           "share_days_with_zero_old_return_but_rebuilt_moves": int((both & (ro == 0) & (rn.abs() > 0.01)).sum().sum())}
+    return out, ex, ex2
+
+
 def remap_side_data(raw, root="data"):
     """Delivery % and F&O rows are stored by the symbol of that day; map old symbols to the company ticker."""
     m = raw[["date", "symbol", "ticker"]].copy(); m["symbol"] = m["symbol"] + ".NS"
@@ -182,7 +213,7 @@ def remap_side_data(raw, root="data"):
         print(f"F&O rows moved to their company's ticker: {changed:,}")
 
 
-def combine(cfg_start="2012-01-01", min_history=250, root="data"):
+def combine(cfg_start="2012-01-01", min_history=250, root="data", check_only=False):
     files = sorted(glob.glob(os.path.join(OUT, "raw_*.parquet")))
     raw = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
     raw = raw[raw["date"] >= pd.Timestamp(cfg_start)]
@@ -203,7 +234,19 @@ def combine(cfg_start="2012-01-01", min_history=250, root="data"):
     if old and "Close" in old:
         cmp = compare(new["Close"], old["Close"])
         lines += ["## Check against the old (Yahoo-based) prices", ""] + [f"- {k}: {v:.4f}" if isinstance(v, float) else f"- {k}: {v}" for k, v in cmp.items()] + [""]
-        ok = cmp["median_corr"] > 0.97 and cmp["share_corr_above_0.98"] > 0.8
+        dg, ex, ex2 = diagnose(new["Close"], old["Close"], raw)
+        lines += ["## Where the two disagree", ""] + [f"- {k}: {v}" for k, v in dg.items()] + [""]
+        lines += ["Rebuilt jumps while old was calm (ticker, date, rebuilt %, old %):", ""] + [f"- {e}" for e in ex] + [""]
+        lines += ["Old jumps while rebuilt was calm:", ""] + [f"- {e}" for e in ex2] + [""]
+        # Accept when daily moves agree closely, and where they clash the rebuilt side is not the one making jumps
+        # (a jump only in the rebuilt data would mean a missed split/bonus).
+        clean = dg["rebuilt_jumps_old_calm"] - dg["of_which_after_a_trading_gap"]
+        ok = (cmp["median_corr"] > 0.97 and cmp["share_days_return_gap_over_5pct"] < 0.003
+              and (cmp["share_corr_above_0.98"] > 0.8 or dg["share_corr_above_0.98_on_days_both_traded"] > 0.8)
+              and clean <= max(dg["old_jumps_rebuilt_calm"], 1) and clean / dg["share_days_compared"] < 2e-4)
+        lines += [f"Unexplained rebuilt-only jumps: {clean} ({clean / dg['share_days_compared']:.6f} of share-days)", ""]
+        if check_only:
+            ok = False; lines += ["(check only - nothing saved)", ""]
         bse_only = [t for t in old["Close"].columns if t.endswith(".BO")]
         nse_missing = [t for t in old["Close"].columns if t.endswith(".NS") and t not in new["Close"].columns]
         lines += [f"- BSE-only shares kept from the old data: {len(bse_only):,}",
@@ -268,6 +311,7 @@ def selftest():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--year", type=int); ap.add_argument("--combine", action="store_true"); ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--check-only", action="store_true")
     a = ap.parse_args()
     if a.selftest:
         selftest()
@@ -276,4 +320,4 @@ if __name__ == "__main__":
     elif a.combine:
         import yaml
         cfg = yaml.safe_load(open("config.yaml"))
-        combine(cfg["data"]["start_date"], cfg["data"]["min_history_days"])
+        combine(cfg["data"]["start_date"], cfg["data"]["min_history_days"], check_only=a.check_only)
