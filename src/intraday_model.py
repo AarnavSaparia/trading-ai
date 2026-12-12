@@ -88,8 +88,10 @@ def build(df):
     m = df.groupby("time").agg(mkt_ret_open=("ret_open", "mean"), mkt_r3=("r3", "mean"))
     df = df.merge(m, left_on="time", right_index=True, how="left")
     df["rel_mkt"] = df["ret_open"] - df["mkt_ret_open"]
-    df["y"] = (df["day_close"] / df["close"] - 1).clip(-0.1, 0.1)          # return from now to the close
-    for c in FEATS + ["y"]:
+    df["y_abs"] = (df["day_close"] / df["close"] - 1).clip(-0.1, 0.1)      # return from now to the close
+    # learn the share's own move vs the whole market (market direction for the rest of the day is mostly noise)
+    df["y"] = df["y_abs"] - df.groupby("time")["y_abs"].transform("mean")
+    for c in FEATS + ["y", "y_abs"]:
         df[c] = df[c].astype("float32")
     df = df.replace([np.inf, -np.inf], np.nan)
     return df
@@ -102,16 +104,24 @@ def daily_ic(df, pred):
 
 
 def timing_saving(df, pred, thr, side):
-    """Average saving in bp vs trading at the close, if every share-day were a buy (or sell)."""
-    d = df[["ticker", "date", "close", "day_close", "tod"]].copy()
+    """Average saving in bp vs trading at the close, if every share-day were a buy (or sell).
+    Returns (saving, saving after removing the whole market's move at that moment, share of trades done early)."""
+    d = df[["ticker", "date", "time", "close", "day_close", "tod"]].copy()
     d["p"] = pred
+    d["rel"] = d["close"] / d["day_close"]
+    d["mkt"] = d.groupby("time")["rel"].transform("mean")           # where the average share was vs its close
     d = d[(d["tod"] >= 15 / 375) & (d["tod"] <= 355 / 375)]            # trade between 09:30 and 15:10
     hit = d["p"] > thr if side == "buy" else d["p"] < -thr
-    first = d[hit].groupby(["ticker", "date"], sort=False).head(1).set_index(["ticker", "date"])["close"]
-    days = d.groupby(["ticker", "date"], sort=False)["day_close"].last()
-    fill = first.reindex(days.index).fillna(days)
-    s = (days - fill) / days if side == "buy" else (fill - days) / days
-    return float(s.mean() * 1e4), float(first.reindex(days.index).notna().mean())
+    first = d[hit].groupby(["ticker", "date"], sort=False).head(1).set_index(["ticker", "date"])[["rel", "mkt"]]
+    keys = d.groupby(["ticker", "date"], sort=False).size().index
+    first = first.reindex(keys)
+    early = first["rel"].notna().mean()
+    rel = first["rel"].fillna(1.0); mkt = first["mkt"].fillna(1.0)
+    if side == "buy":
+        s_abs, s_adj = 1 - rel, mkt - rel
+    else:
+        s_abs, s_adj = rel - 1, rel - mkt
+    return float(s_abs.mean() * 1e4), float(s_adj.mean() * 1e4), float(early)
 
 
 def benchmarks(df):
@@ -149,12 +159,13 @@ def main():
     qs = np.quantile(np.abs(p_val), [0.5, 0.7, 0.8, 0.9, 0.95, 0.98, 0.99])
     res = {}
     for side in ("buy", "sell"):
-        best = max(qs, key=lambda q: timing_saving(val_d, p_val, q, side)[0])
-        s_tr, _ = timing_saving(val_d, p_val, best, side)
-        s_te, used = timing_saving(te, p_te, best, side)
+        best = max(qs, key=lambda q: timing_saving(val_d, p_val, q, side)[1])
+        s_tr, a_tr, _ = timing_saving(val_d, p_val, best, side)
+        s_te, a_te, used = timing_saving(te, p_te, best, side)
         res[side] = {"threshold": float(best), "train_saving_bp": round(s_tr, 2), "unseen_saving_bp": round(s_te, 2),
-                     "share_of_trades_done_early": round(used, 3)}
-        print(f"{side}: unseen-days saving vs close {s_te:+.2f} bp (check days {s_tr:+.2f}), done before close in {used:.0%} of trades", flush=True)
+                     "train_adj_bp": round(a_tr, 2), "unseen_adj_bp": round(a_te, 2), "share_of_trades_done_early": round(used, 3)}
+        print(f"{side}: unseen-days saving vs close {s_te:+.2f} bp, market-adjusted {a_te:+.2f} bp "
+              f"(check days {a_tr:+.2f}), done before close in {used:.0%} of trades", flush=True)
     bm = benchmarks(te)
     # final model on all days
     final = lgb.LGBMRegressor(random_state=7, **PARAMS).fit(usable[FEATS], usable["y"])
@@ -164,7 +175,7 @@ def main():
                "unseen_IC": ic_te, "train_days": len(tr_days), "test_days": len(te_days)},
               open("models/intraday_timing_info.json", "w"), indent=1)
     imp = pd.Series(final.booster_.feature_importance("gain"), index=FEATS).sort_values(ascending=False)
-    worth = res["buy"]["unseen_saving_bp"] > 3 and res["sell"]["unseen_saving_bp"] > 3 and ic_te > 0.01
+    worth = res["buy"]["unseen_adj_bp"] > 3 and res["sell"]["unseen_adj_bp"] > 3 and ic_te > 0.01
     lines = ["# Phase 3 report - intraday timing model", "",
              f"5-minute bars: {df['ticker'].nunique()} shares, {len(days)} trading days. "
              f"Trained on the first {len(tr_days)} days, tested on the last {len(te_days)} days it never saw.", "",
@@ -172,11 +183,14 @@ def main():
              "## Does timing beat trading at the close?", "",
              "Saving per trade in basis points (100 bp = 1%), averaged over every share-day in the unseen days. "
              "Positive = better price than the close.", "",
-             "| | Unseen days | Check days (used to set the trigger) | Trades done before the close |", "|---|---|---|---|",
-             f"| Buy with timing model | **{res['buy']['unseen_saving_bp']:+.2f} bp** | {res['buy']['train_saving_bp']:+.2f} bp | {res['buy']['share_of_trades_done_early']:.0%} |",
-             f"| Sell with timing model | **{res['sell']['unseen_saving_bp']:+.2f} bp** | {res['sell']['train_saving_bp']:+.2f} bp | {res['sell']['share_of_trades_done_early']:.0%} |",
-             f"| (for reference) Buy at the open | {bm['buy_open']:+.2f} bp | | 100% |",
-             f"| (for reference) Buy at the day's VWAP | {bm['buy_vwap']:+.2f} bp | | |", "",
+             "Market-adjusted = the share's own timing gain after removing what the whole market did at that moment "
+             "(with only a few weeks of test days, the market's direction can swamp the raw number).", "",
+             "| | Unseen days (raw) | Unseen days (market-adjusted) | Check days (market-adjusted) | Trades done before the close |",
+             "|---|---|---|---|---|",
+             f"| Buy with timing model | {res['buy']['unseen_saving_bp']:+.2f} bp | **{res['buy']['unseen_adj_bp']:+.2f} bp** | {res['buy']['train_adj_bp']:+.2f} bp | {res['buy']['share_of_trades_done_early']:.0%} |",
+             f"| Sell with timing model | {res['sell']['unseen_saving_bp']:+.2f} bp | **{res['sell']['unseen_adj_bp']:+.2f} bp** | {res['sell']['train_adj_bp']:+.2f} bp | {res['sell']['share_of_trades_done_early']:.0%} |",
+             f"| (for reference) Buy at the open | {bm['buy_open']:+.2f} bp | | | 100% |",
+             f"| (for reference) Buy at the day's VWAP | {bm['buy_vwap']:+.2f} bp | | | |", "",
              "Our round-trip trading cost is 40 bp (0.2% each side), so even 5-10 bp per trade is a real saving.", "",
              "## What the model looks at most", "", imp.round(0).to_frame("gain").to_markdown(), "",
              "## Verdict", "",
