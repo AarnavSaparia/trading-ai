@@ -1,0 +1,41 @@
+name: Phase 3 - train intraday timing model
+
+on:
+  schedule:
+    - cron: "17 4 * * 6"         # every Saturday 09:47 IST, as more 5-minute days are recorded
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: phase3
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt tabulate
+
+      - name: Train and test the timing model on the recorded 5-minute bars
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m src.intraday_model
+
+      - name: Save report and model to the repository
+        if: success()
+        run: |
+          git config user.name "trading-ai-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add reports/phase3_report.md models/intraday_timing.txt models/intraday_timing_info.json
+          git commit -m "Phase 3 report $(date +%F)" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 10; done
