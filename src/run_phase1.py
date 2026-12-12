@@ -9,7 +9,7 @@ import pandas as pd
 import yaml
 
 from src import data as D, features as F, backtest as B, model as M, fo as FO, delivery as DL
-from src import candles as K, events as E, news_sentiment as NS, alpha158 as A158
+from src import candles as K, events as E, news_sentiment as NS, alpha158 as A158, blend as BL
 
 
 def evaluate(name, panel, FEATS, close, tradable, cfg, budget=None):
@@ -211,12 +211,20 @@ def main():
     json.dump({"feature_set": best["name"], "features": best["FEATS"], "params": params, "model_files": files},
               open("models/daily_ranker_info.json", "w"), indent=1, default=str)
 
+    # 4a. mix with 12-month momentum? weight picked year by year from earlier years only; kept only if that honest
+    #     walk-forward result is at least as good as the AI alone on both return and Sharpe
+    mom_w, mix_table, _, mix_ok = BL.choose(best["score"], close, tradable, cfg, start, end, cap)
+    print("Momentum mix:\n" + mix_table.to_string(index=False), "\nUsing weight", mom_w, flush=True)
+    trade_score = BL.blend(best["score"], close, tradable, mom_w)
+    info = json.load(open("models/daily_ranker_info.json")); info["momentum_blend"] = mom_w
+    json.dump(info, open("models/daily_ranker_info.json", "w"), indent=1, default=str)
+
     # 4b. realistic account for the chosen model: whole shares, costs, 20% short-term gains tax, 4 ways to split money
     vol20 = close.pct_change(fill_method=None).rolling(20).std()
     real_rows, real_curves = [], {}
     for meth, label in (("equal", "Equal split"), ("confidence", "More money in higher-scored picks"),
                         ("risk", "More money in steadier shares"), ("confidence_risk", "Score + steadiness combined")):
-        c, lg, tv, tx = B.simulate(best["score"], close, tradable, vol20, cfg, start, end, meth)
+        c, lg, tv, tx = B.simulate(trade_score, close, tradable, vol20, cfg, start, end, meth)
         real_curves[meth] = (c, lg)
         row = B.metrics(c, label, cap); row["tax_paid_rs"] = int(round(tx)); row["turnover_per_year"] = round(tv, 1)
         real_rows.append(row)
@@ -271,7 +279,14 @@ def main():
           "Points for smoothness (Sharpe), yearly return, average IC and IC in the last 3 years (higher rank = more points); "
           "only sets that beat buying all tradable shares equally can win.", "",
           perf.round(4).to_markdown(index=False), "",
-          f"## Realistic account for the chosen model ({best['name']})", "",
+          "## Mixing the AI with simple 12-month momentum", "",
+          "Each mix ranks shares by (AI rank x share) + (momentum rank x share). The walk-forward row picks each year's mix "
+          "using only earlier years, so it is an honest test. The mix is used only if that row beats the AI alone on "
+          "both yearly return and Sharpe.", "",
+          mix_table.to_markdown(index=False), "",
+          f"Chosen: **{int(round((1-mom_w)*100))}% AI + {int(round(mom_w*100))}% momentum**"
+          + ("" if mix_ok else " (the honest test did not show a gain, so the AI is used alone)"), "",
+          f"## Realistic account for the chosen model ({best['name']}, with the mix above)", "",
           f"Whole shares only (leftover stays as cash), {cfg['backtest']['cost_per_side']*100:.2f}% cost per buy/sell, "
           f"{cfg['backtest'].get('stcg_tax', 0.2)*100:.0f}% short-term capital gains tax each year on net profit (losses carried forward), "
           f"no share above {cfg['backtest'].get('max_weight', 0.25)*100:.0f}% of the account.", "",
