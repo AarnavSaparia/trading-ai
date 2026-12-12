@@ -301,7 +301,7 @@ def main():
     c6 = chk(dsr >= 0.9, f"Probability skill is real after allowing for {n_trials} tries: {dsr*100:.0f}% (need 90%)")
     hi = rob[rob["strategy"].str.startswith("Cost 0.5")]["CAGR_%"].iloc[0]
     c7 = chk(hi > ew_m["CAGR_%"] - 2, f"Survives 0.5% costs ({hi}% CAGR)")
-    lag1 = rob[rob["strategy"].str.startswith("Trade one day")]["CAGR_%"].iloc[0]
+    lag1 = rob[rob["strategy"].str.startswith("Orders placed one day")]["CAGR_%"].iloc[0]
     c8 = chk(lag1 > ai["CAGR_%"] - 3, f"Survives placing orders a day late ({lag1}% vs {ai['CAGR_%']}%) - the plan trades at the close of the day after the signal")
     c9 = chk(len(stopped) > 0.05 * close.shape[1], f"Data includes shares that later stopped trading ({len(stopped)} of {close.shape[1]}); if not, results are flattered (survivorship bias)")
     passed = sum(c.startswith("PASS") for c in checks)
