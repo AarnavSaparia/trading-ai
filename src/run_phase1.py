@@ -210,7 +210,8 @@ def main():
     last_fold = max(best["folds"], key=lambda f: f["test_year"])
     params = last_fold.get("params_list") or [last_fold["params"]]
     files, imp = M.train_final(panel, best["FEATS"], params, cfg)
-    json.dump({"feature_set": best["name"], "features": best["FEATS"], "params": params, "model_files": files},
+    json.dump({"feature_set": best["name"], "features": best["FEATS"], "params": params, "model_files": files,
+               "chosen_on": pd.Timestamp.today().strftime("%Y-%m-%d")},
               open("models/daily_ranker_info.json", "w"), indent=1, default=str)
 
     # 4a. mix with 12-month momentum? weight picked year by year from earlier years only; kept only if that honest
