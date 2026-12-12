@@ -17,7 +17,7 @@ Run (GitHub, see .github/workflows/rebuild.yml):
   python -m src.rebuild_history --combine       build adjusted prices, compare with old, save if good
   python -m src.rebuild_history --selftest      offline test with made-up files
 """
-import io, os, glob, time, zipfile, argparse, datetime as dt
+import io, os, re, glob, time, zipfile, argparse, datetime as dt
 import numpy as np
 import pandas as pd
 import requests
@@ -131,12 +131,51 @@ def link_companies(raw):
     return raw
 
 
-def adjusted_wide(raw):
-    """Wide adjusted OHLCV tables. Factor on an ex-date = exchange prev close / our previous close."""
+def action_factors(path="events/actions.parquet"):
+    """Price factor for each NSE bonus / split, from the exchange's corporate-action list.
+    'Bonus a:b' = a new shares for every b held -> prices before x b/(a+b); split Rs X -> Rs Y -> x Y/X."""
+    if not os.path.exists(path):
+        return pd.DataFrame(columns=["symbol", "ex_date", "fa"])
+    a = pd.read_parquet(path)
+    a = a[a["kind"].isin(["bonus", "split"])].dropna(subset=["ex_date"]).copy()
+    out = []
+    for t, subj, ex in zip(a["ticker"].astype(str), a["subject"].astype(str), pd.to_datetime(a["ex_date"])):
+        f = 1.0
+        for x, y in re.findall(r"bonus\s*(\d+)\s*:\s*(\d+)", subj, flags=re.I):
+            x, y = float(x), float(y)
+            if x > 0 and y > 0:
+                f *= y / (x + y)
+        m = re.search(r"split.*?(?:rs|re)\.?\s*(\d+(?:\.\d+)?)\s*/?-?.*?to\s*(?:rs|re)\.?\s*(\d+(?:\.\d+)?)", subj, flags=re.I)
+        if m:
+            fx, fy = float(m.group(1)), float(m.group(2))
+            if fx > 0 and 0 < fy < fx:
+                f *= fy / fx
+        if f != 1.0:
+            out.append((t[:-3] if t.endswith(".NS") else t, ex.normalize(), f))
+    d = pd.DataFrame(out, columns=["symbol", "ex_date", "fa"])
+    return d.groupby(["symbol", "ex_date"], as_index=False)["fa"].prod()
+
+
+def adjusted_wide(raw, actions=None):
+    """Wide adjusted OHLCV tables. Factor on an ex-date = exchange prev close / our previous close; where the
+    exchange did not adjust its prev close (older files), the bonus/split list fills in when the price jumped."""
     raw = raw.sort_values(["ticker", "date"])
     prev = raw.groupby("ticker")["Close"].shift(1)
     ratio = (raw["prev_close"] / prev).where(prev > 0)
     f = ratio.where(((ratio - 1).abs() > ADJ_TOL) & (ratio > 0.02) & (ratio < 50), 1.0).fillna(1.0)
+    if actions is not None and len(actions):
+        r2 = raw[["symbol", "date"]].reset_index().assign(date=lambda d: pd.to_datetime(d["date"]).astype("datetime64[ns]")).sort_values("date")
+        ac = actions.assign(ex_date=pd.to_datetime(actions["ex_date"]).astype("datetime64[ns]")).sort_values("ex_date")
+        mt = pd.merge_asof(r2, ac, left_on="date", right_on="ex_date", by="symbol", direction="backward",
+                           tolerance=pd.Timedelta(days=5)).set_index("index").reindex(raw.index)
+        hit = mt["fa"]
+        prev_date = pd.to_datetime(raw.groupby("ticker")["date"].shift(1))
+        first = hit.notna() & ~(prev_date >= mt["ex_date"])          # first trading day on/after the ex-date
+        obs = (raw["Close"] / prev).where(prev > 0)
+        closer = (np.log(obs) - np.log(hit)).abs() < np.log(obs).abs()
+        use = first & (f == 1.0) & closer.fillna(False)
+        f = f.where(~use, hit)
+        print(f"Bonus/split list used for {int(use.sum()):,} adjustments the exchange files did not carry")
     # each row's multiplier = product of factors on all LATER rows of the same ticker
     logf = np.log(f.values)
     raw["_lf"] = logf
@@ -219,7 +258,7 @@ def combine(cfg_start="2012-01-01", min_history=250, root="data", check_only=Fal
     raw = raw[raw["date"] >= pd.Timestamp(cfg_start)]
     print(f"Raw NSE rows: {len(raw):,} from {len(files)} yearly files, {raw['date'].nunique():,} trading days")
     raw = link_companies(raw)
-    new, n_adj = adjusted_wide(raw)
+    new, n_adj = adjusted_wide(raw, action_factors())
     keep = new["Close"].columns[new["Close"].notna().sum() >= min_history]
     new = {k: v.reindex(columns=keep) for k, v in new.items()}
     old = D.load_prices(root)
