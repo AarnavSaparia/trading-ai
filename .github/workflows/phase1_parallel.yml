@@ -1,0 +1,114 @@
+name: Phase 1 (parallel) - train and test daily ranker
+
+# Same result as "Phase 1 - train and test daily ranker", but each data set trains on its own
+# GitHub machine at the same time: 1) top up data once, 2) one machine per data set, 3) combine + report.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt tabulate
+      - name: Restore saved price data
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+          restore-keys: prices-
+      - name: Top up prices, market mood, F&O and delivery data
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m src.run_phase1 --prepare
+      - name: Save the data for the parallel machines
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+
+  sets:
+    needs: data
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt tabulate
+      - name: Restore the exact data prepared in step 1
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - name: Train and test data set ${{ matrix.set }}
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m src.run_phase1 --offline --set-index ${{ matrix.set }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.set }}
+          path: reports/parts
+          if-no-files-found: ignore
+          retention-days: 7
+
+  combine:
+    needs: sets
+    if: always() && needs.data.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt tabulate
+      - name: Restore the exact data prepared in step 1
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - name: Collect the results of all data sets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: reports/parts
+          merge-multiple: true
+      - name: Compare, pick the best, train the final model, write the report
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m src.run_phase1 --offline --combine
+      - name: Save report and model to the repository
+        if: success()
+        run: |
+          rm -rf reports/parts
+          git config user.name "trading-ai-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add reports models
+          git commit -m "Phase 1 report (parallel) $(date +%F)" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 10; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase1-report
+          path: |
+            reports
+            models
