@@ -14,7 +14,7 @@ import yaml
 from math import erf, sqrt, log, e
 
 from src import data as D, features as F, backtest as B, model as M, fo as FO, delivery as DL
-from src import candles as K, events as E, news_sentiment as NS, alpha158 as A158
+from src import candles as K, events as E, news_sentiment as NS, alpha158 as A158, blend as BL
 
 NAMES = {"equal": "Equal split", "confidence": "More money in higher-scored picks",
          "risk": "More money in steadier shares", "confidence_risk": "Score + steadiness combined"}
@@ -164,6 +164,12 @@ def main():
     ic_year["t_stat"] = ic_w.groupby(ic_w.index.year).apply(lambda s: s.mean() / (s.std() + 1e-12) * sqrt(len(s)))
     ic_year["share_of_weeks_positive_%"] = ic_w.groupby(ic_w.index.year).apply(lambda s: 100 * (s > 0).mean())
 
+    # the traded score: the AI mixed with 12-month momentum if phase 1 chose a mix (skill/IC above is the AI's own)
+    mom_w = float(info.get("momentum_blend", 0) or 0)
+    if mom_w:
+        score = BL.blend(score, close, tradable, mom_w)
+        print(f"Testing the traded mix: {int(round((1-mom_w)*100))}% AI + {int(round(mom_w*100))}% momentum", flush=True)
+
     # ---- 5. realistic account: model vs simple rules, same simulator, same costs ----
     vol20 = close.pct_change(fill_method=None).rolling(20).std()
     def sim(sco, c=None, method=split):
@@ -172,7 +178,7 @@ def main():
     def add(name, res):
         cv, lg, tv, tx = res; curves[name] = cv
         m = B.metrics(cv, name, cap); m["turnover_x_per_year"] = round(tv, 1); m["tax_paid_rs"] = int(tx); rows.append(m)
-    add(f"AI model ({NAMES[split]})", sim(score))
+    add(f"AI model ({NAMES[split]})" + (f" + {int(round(mom_w*100))}% momentum" if mom_w else ""), sim(score))
     print("model simulated", flush=True)
     rules = {
         "Simple rule: 12-month momentum (skip last month)": close.shift(21) / close.shift(252) - 1,
@@ -236,6 +242,7 @@ def main():
             out.append(arr[idx].mean())
         return float((np.array(out) > 0).mean() * 100)
     p_beat_ew = boot(mr - ew); p_beat_mom = boot(mr - momr)
+    if mom_w: n_trials *= len(BL.WEIGHTS)                    # the mix weights tried count as extra trials
     dsr, sr_ann, sr0_ann = deflated_sharpe(mr, n_trials)
     nifty = curves.get("Nifty 50 index")
     beta = alpha = None
