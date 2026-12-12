@@ -1,5 +1,5 @@
 {
- "feature_set": "Price + market mood + F&O + delivery + candles + events",
+ "feature_set": "Price + F&O",
  "features": [
   "ret_1",
   "ret_5",
@@ -31,91 +31,48 @@
   "fo_buildup",
   "fo_nifty_pcr",
   "fo_nifty_pcr_z60",
-  "fo_nifty_oi_chg5",
-  "dl_pct",
-  "dl_avg5",
-  "dl_z20",
-  "dl_vs_60",
-  "dl_up_days",
-  "dl_rank",
-  "cdl_body",
-  "cdl_upper",
-  "cdl_lower",
-  "cdl_close_loc",
-  "cdl_doji",
-  "cdl_hammer",
-  "cdl_shooting_star",
-  "cdl_bull_engulf",
-  "cdl_bear_engulf",
-  "cdl_morning_star",
-  "cdl_evening_star",
-  "cdl_3_soldiers",
-  "cdl_3_crows",
-  "cdl_bull_count_5",
-  "cdl_bear_count_5",
-  "cdl_gap",
-  "cdl_gap_held",
-  "cdl_inside",
-  "cdl_outside",
-  "cdl_nr7",
-  "chart_breakout_20",
-  "chart_breakout_55",
-  "chart_breakdown_20",
-  "chart_breakout_vol",
-  "chart_to_support",
-  "chart_to_resistance",
-  "chart_atr14",
-  "chart_hh_hl_10",
-  "chart_up_streak",
-  "ev_days_since_results",
-  "ev_results_gap",
-  "ev_results_vol_spike",
-  "ev_results_drift",
-  "ev_days_to_results_meeting",
-  "ev_days_since_dividend",
-  "ev_days_since_bonus_split",
-  "ev_results_season"
+  "fo_nifty_oi_chg5"
  ],
  "params": [
   {
    "n_estimators": 150,
-   "learning_rate": 0.1,
-   "num_leaves": 63,
-   "min_child_samples": 500,
-   "reg_lambda": 10.0,
-   "colsample_bytree": 0.8
-  },
-  {
-   "n_estimators": 150,
-   "learning_rate": 0.1,
+   "learning_rate": 0.05,
    "num_leaves": 63,
    "min_child_samples": 500,
    "reg_lambda": 1.0,
-   "colsample_bytree": 0.6
-  },
-  {
-   "n_estimators": 500,
-   "learning_rate": 0.02,
-   "num_leaves": 63,
-   "min_child_samples": 500,
-   "reg_lambda": 0.0,
-   "colsample_bytree": 0.8
+   "colsample_bytree": 1.0
   },
   {
    "n_estimators": 150,
    "learning_rate": 0.05,
-   "num_leaves": 31,
-   "min_child_samples": 200,
-   "reg_lambda": 0.0,
-   "colsample_bytree": 0.6
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 1.0
   },
   {
-   "n_estimators": 300,
+   "n_estimators": 150,
    "learning_rate": 0.05,
-   "num_leaves": 31,
-   "min_child_samples": 1000,
+   "num_leaves": 63,
+   "min_child_samples": 500,
    "reg_lambda": 1.0,
-   "colsample_bytree": 0.6
+   "colsample_bytree": 1.0
+  },
+  {
+   "n_estimators": 150,
+   "learning_rate": 0.05,
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 1.0
+  },
+  {
+   "n_estimators": 150,
+   "learning_rate": 0.05,
+   "num_leaves": 63,
+   "min_child_samples": 500,
+   "reg_lambda": 1.0,
+   "colsample_bytree": 1.0
   }
  ],
  "model_files": [
@@ -125,5 +82,5 @@
   "models/daily_ranker_3.txt",
   "models/daily_ranker_4.txt"
  ],
- "best_split": "confidence_risk"
+ "best_split": "risk"
 }
