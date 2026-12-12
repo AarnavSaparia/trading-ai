@@ -1,4 +1,4 @@
-"""Monthly refresh of the live model: same data set and settings that phase 1 chose, refit on ALL
+"""Weekly refresh of the live model (part of the learning loop, see src/learn.py): same data set and settings that phase 1 chose, refit on ALL
 history up to today, so the model keeps learning from the newest market behaviour.
 
 No new model search (that is phase 1's job); this only re-learns the weights. The previous model
@@ -13,6 +13,7 @@ import yaml
 from src import features as F, model as M, fo as FO, delivery as DL
 from src import candles as K, events as E, news_sentiment as NS, alpha158 as A158
 from src.validate import load_everything
+from src import learn as L
 
 
 def main():
@@ -51,6 +52,27 @@ def main():
               [f for f in feats_all if f not in feats][:10])
     print(f"Training rows: {len(panel):,} up to {panel.index.get_level_values('date').max().date()}")
 
+    # 1. did the live model keep its skill? if not for 60+ days, ask for a full new model search
+    sk = pd.read_csv(L.SKILL) if os.path.exists(L.SKILL) else pd.DataFrame()
+    summ = L.skill_summary(sk)
+    research = L.needs_research(sk, info)
+    if research:
+        open("research_requested", "w").write("live skill lost\n")
+    # 2. test this refit on the last ~3 months it has not seen before using it
+    ic, span = L.holdout_check(panel, feats, params, cfg)
+    print(f"Unseen-months check: IC {ic:.4f} on {span}")
+    rep = [f"# Weekly re-learning - {pd.Timestamp.today().date()}", "",
+           f"Model: {name} ({len(feats)} inputs). Training rows: {len(panel):,}.", "",
+           f"- Refit tested on the last 3 months it had not seen ({span[0]} to {span[1]}): IC {ic:.4f}" if span else
+           "- Not enough history for the unseen-months test",
+           f"- Live record: {summ['learning_status']} ({summ['live_days_measured']} days, avg IC {summ['live_skill_ic']})",
+           "- Full model search requested (phase 1), because live skill stayed below zero for 60+ days" if research else ""]
+    os.makedirs("reports", exist_ok=True)
+    if span and not (ic > 0):
+        rep += ["", "**Kept the current model** - the refit showed no skill on the unseen months, so it was not used."]
+        open("reports/retrain_report.md", "w").write("\n".join(rep) + "\n")
+        print("\n".join(rep)); return
+
     if os.path.exists("models/daily_ranker.txt"):
         os.makedirs("models/previous", exist_ok=True)
         for f in info.get("model_files", []) + ["models/daily_ranker_info.json"]:
@@ -60,6 +82,9 @@ def main():
     info.update({"features": feats, "model_files": files, "retrained_on": pd.Timestamp.today().strftime("%Y-%m-%d"),
                  "retrained_rows": int(len(panel))})
     json.dump(info, open("models/daily_ranker_info.json", "w"), indent=1, default=str)
+    rep += ["", f"**Model updated** with all data up to {panel.index.get_level_values('date').max().date()}. "
+            "Previous model kept in models/previous/.", "", "Top inputs now: " + ", ".join(imp.head(8).index)]
+    open("reports/retrain_report.md", "w").write("\n".join(rep) + "\n")
     print("Top inputs now:", ", ".join(imp.head(8).index))
     print(f"Done in {(time.time() - T0) / 60:.1f} min - {len(files)} model file(s) refreshed")
 
