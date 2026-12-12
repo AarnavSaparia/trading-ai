@@ -28,6 +28,10 @@ def main():
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--shuffle-labels", action="store_true", help="sanity test: result must be ~zero")
     ap.add_argument("--max-tickers", type=int, default=0, help="limit shares (quick trial)")
+    ap.add_argument("--prepare", action="store_true", help="parallel mode step 1: only download / top up data, then stop")
+    ap.add_argument("--offline", action="store_true", help="use the data saved by --prepare (no downloads)")
+    ap.add_argument("--set-index", type=int, default=-1, help="parallel mode step 2: train and test only data set number N")
+    ap.add_argument("--combine", action="store_true", help="parallel mode step 3: combine the saved data-set results")
     a = ap.parse_args()
     cfg = yaml.safe_load(open("config.yaml"))
     fcfg = cfg.get("features", {})
@@ -42,6 +46,13 @@ def main():
         fo = FO.synthetic_fo(prices["Close"]) if fcfg.get("fo") else None
         dl = DL.synthetic_delivery(prices["Close"]) if fcfg.get("delivery") else None
         print("Synthetic market:", prices["Close"].shape[1], "shares")
+    elif a.offline:                                      # parallel mode: every machine uses the identical saved data
+        prices = D.load_prices()
+        market = pd.read_parquet("data/market.parquet") if os.path.exists("data/market.parquet") else pd.DataFrame()
+        index = market["nifty"] if "nifty" in market else None
+        fo = pd.read_parquet(FO.CACHE) if (fcfg.get("fo") and os.path.exists(FO.CACHE)) else None
+        dl = DL.load_delivery() if fcfg.get("delivery") else None
+        print(f"Offline data: {prices['Close'].shape[1]:,} shares, {len(prices['Close']):,} days, market series {list(market.columns)}")
     else:
         from src import universe as U
         uni = U.build_universe(cfg)
@@ -62,6 +73,10 @@ def main():
                 dl = DL.update_delivery(prices["Close"].index, max_minutes=fcfg.get("delivery_download_minutes", 90))
             except Exception as e:
                 print("WARNING: delivery data not available:", e)
+        if len(market):
+            market.to_parquet("data/market.parquet")         # saved so parallel machines use exactly the same series
+        if a.prepare:
+            print(f"Data ready for parallel training ({(time.time()-T0)/60:.1f} min)"); return
     close = prices["Close"]
 
     # 2. features, tradable filter, label
@@ -122,8 +137,30 @@ def main():
     if len(extra) > 1:
         sets.append((base_name + "".join(f" + {n}" for n, _ in extra), base + [f for _, fs in extra for f in fs]))
     each = cfg["model"]["time_budget_minutes"] / len(sets)
-    print(f"Comparing {len(sets)} data sets, about {each:.0f} min of model search each", flush=True)
-    runs = [evaluate(n, panel, fs, close, tradable, cfg, budget=each) for n, fs in sets]
+    full = cfg["model"]["time_budget_minutes"]           # parallel: each data set has its own machine, so it gets the whole
+                                                         # search budget (never less than the one-machine run; max_settings_per_year still caps it)
+    if a.set_index >= 0:
+        if a.set_index >= len(sets):
+            print(f"Only {len(sets)} data sets this time - nothing to do for number {a.set_index}"); return
+        n, fs = sets[a.set_index]
+        print(f"Parallel job {a.set_index}: '{n}', {len(fs)} features, up to {full:.0f} min of model search", flush=True)
+        r = evaluate(n, panel, fs, close, tradable, cfg, budget=full)
+        os.makedirs("reports/parts", exist_ok=True)
+        pd.to_pickle(r, f"reports/parts/set_{a.set_index}.pkl")
+        print(f"Saved reports/parts/set_{a.set_index}.pkl ({(time.time()-T0)/60:.1f} min)"); return
+    if a.combine:
+        runs = []
+        for i, (n, fs) in enumerate(sets):
+            pth = f"reports/parts/set_{i}.pkl"
+            r = pd.read_pickle(pth) if os.path.exists(pth) else None
+            if r is not None and r["name"] == n and list(r["FEATS"]) == list(fs):
+                runs.append(r); print(f"Combined result for '{n}'")
+            else:
+                print(f"WARNING: no matching parallel result for '{n}' - training it here", flush=True)
+                runs.append(evaluate(n, panel, fs, close, tradable, cfg, budget=full))
+    else:
+        print(f"Comparing {len(sets)} data sets, about {each:.0f} min of model search each", flush=True)
+        runs = [evaluate(n, panel, fs, close, tradable, cfg, budget=each) for n, fs in sets]
 
     # 3. comparisons on the same unseen period
     cap = cfg["backtest"]["capital"]
