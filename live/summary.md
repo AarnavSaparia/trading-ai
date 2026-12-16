@@ -1,8 +1,8 @@
-# Live paper trading - 2026-12-14
+# Live paper trading - 2026-12-15
 
 Started 2026-12-10 with Rs 50,000 pretend money. Money split: confidence_risk.
 
-**Account value: Rs 51,020** (+2.04%)
+**Account value: Rs 50,812** (+1.62%)
 Same money in Nifty 50: Rs 50,412 (+0.82%)
 
 Tax set aside so far: Rs 0
@@ -11,36 +11,36 @@ Tax set aside so far: Rs 0
 
 | ticker        |   shares |   last_price |   value_rs |
 |:--------------|---------:|-------------:|-----------:|
-| KAPSTON.NS    |       34 |       138.9  |    4722.6  |
-| NRL.NS        |       23 |       215.08 |    4946.84 |
-| CHEMPLASTS.NS |       15 |       348.35 |    5225.25 |
-| SHALPAINTS.NS |       37 |       139.12 |    5147.44 |
-| RATNAVEER.NS  |       10 |       513.6  |    5136    |
-| AAREYDRUGS.NS |       44 |       117.79 |    5182.76 |
-| CUPID.NS      |       10 |       437.75 |    4377.5  |
-| AARTIPHARM.NS |        4 |      1219.4  |    4877.6  |
-| STYLEBAAZA.NS |        8 |       649.5  |    5196    |
-| MANAKSTEEL.NS |       32 |       157.26 |    5032.32 |
+| KAPSTON.NS    |       34 |       132    |    4488    |
+| NRL.NS        |       23 |       206.66 |    4753.18 |
+| CHEMPLASTS.NS |       15 |       334.9  |    5023.5  |
+| SHALPAINTS.NS |       37 |       141.14 |    5222.18 |
+| RATNAVEER.NS  |       10 |       513.65 |    5136.5  |
+| AAREYDRUGS.NS |       44 |       113.63 |    4999.72 |
+| CUPID.NS      |       10 |       442.25 |    4422.5  |
+| AARTIPHARM.NS |        4 |      1186.3  |    4745.2  |
+| STYLEBAAZA.NS |        8 |       695.2  |    5561.6  |
+| MANAKSTEEL.NS |       32 |       165.12 |    5283.84 |
 
 ## Today's top 15 by model score
 
 | ticker        |   score |
 |:--------------|--------:|
-| STYLEBAAZA.NS |  0.9996 |
-| RATNAVEER.NS  |  0.9994 |
-| ARIS.NS       |  0.9989 |
-| SHALPAINTS.NS |  0.9978 |
-| GREAVESCOT.NS |  0.9964 |
-| CHEMPLASTS.NS |  0.9964 |
-| NELCAST.NS    |  0.9948 |
-| SYNCOMF.NS    |  0.994  |
-| NRL.NS        |  0.9938 |
-| TECHD.NS      |  0.9929 |
-| IVALUE.NS     |  0.9924 |
-| QUICKHEAL.NS  |  0.9923 |
-| CYIENT.NS     |  0.9917 |
-| SBC.NS        |  0.9897 |
-| MANAKSTEEL.NS |  0.989  |
+| MANAKSTEEL.NS |  1      |
+| STYLEBAAZA.NS |  0.9993 |
+| SHALPAINTS.NS |  0.9982 |
+| SYNCOMF.NS    |  0.9972 |
+| RATNAVEER.NS  |  0.9972 |
+| NINSYS.NS     |  0.9966 |
+| QUICKHEAL.NS  |  0.9948 |
+| ARIS.NS       |  0.9943 |
+| ONEPOINT.NS   |  0.9934 |
+| SETL.NS       |  0.9929 |
+| GMMPFAUDLR.NS |  0.9916 |
+| MENONBE.NS    |  0.9898 |
+| INTENTECH.NS  |  0.9896 |
+| ARFIN.NS      |  0.9884 |
+| KITEX.NS      |  0.9881 |
 
 ## Learning check (scores vs what really happened 5 trading days later)
 
