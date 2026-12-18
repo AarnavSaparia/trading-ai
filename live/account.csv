@@ -1,12 +1,12 @@
 key,value
 capital,50000
 start_date,2026-12-10
-last_update,2026-12-17
+last_update,2026-12-18
 tax_paid,0.0
 cost_per_side,0.002
 money_split,confidence_risk
 model,Price + F&O
-account_value_close,51185.65
+account_value_close,51838.49
 live_days_measured,1
 live_skill_ic,0.2156
 live_top10_vs_market_%,2.653

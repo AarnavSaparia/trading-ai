@@ -1,9 +1,9 @@
-# Live paper trading - 2026-12-17
+# Live paper trading - 2026-12-18
 
 Started 2026-12-10 with Rs 50,000 pretend money. Money split: confidence_risk.
 
-**Account value: Rs 51,186** (+2.37%)
-Same money in Nifty 50: Rs 49,885 (-0.23%)
+**Account value: Rs 51,838** (+3.68%)
+Same money in Nifty 50: Rs 50,018 (+0.04%)
 
 Tax set aside so far: Rs 0
 
@@ -11,36 +11,36 @@ Tax set aside so far: Rs 0
 
 | ticker        |   shares |   last_price |   value_rs |
 |:--------------|---------:|-------------:|-----------:|
-| KAPSTON.NS    |       34 |       131.65 |    4476.1  |
-| NRL.NS        |       23 |       202.95 |    4667.85 |
-| CHEMPLASTS.NS |       15 |       325.05 |    4875.75 |
-| SHALPAINTS.NS |       37 |       148.4  |    5490.8  |
-| RATNAVEER.NS  |       10 |       514.3  |    5143    |
-| AAREYDRUGS.NS |       44 |       119.26 |    5247.44 |
-| CUPID.NS      |       10 |       430.95 |    4309.5  |
-| AARTIPHARM.NS |        4 |      1192.6  |    4770.4  |
-| STYLEBAAZA.NS |        8 |       693.45 |    5547.6  |
-| MANAKSTEEL.NS |       32 |       171.29 |    5481.28 |
+| SHALPAINTS.NS |       37 |       150.6  |    5572.2  |
+| RATNAVEER.NS  |       10 |       513.2  |    5132    |
+| STYLEBAAZA.NS |        8 |       696.7  |    5573.6  |
+| MANAKSTEEL.NS |       32 |       179.85 |    5755.2  |
+| QUICKHEAL.NS  |       17 |       301.6  |    5127.2  |
+| SYNCOMF.NS    |      171 |        30.28 |    5177.88 |
+| CUBEXTUB.NS   |       23 |       225.81 |    5193.63 |
+| ARIS.NS       |       24 |       212.3  |    5095.2  |
+| MENONBE.NS    |       13 |       395.5  |    5141.5  |
+| SETL.NS       |        7 |       551.85 |    3862.95 |
 
 ## Today's top 15 by model score
 
 | ticker        |   score |
 |:--------------|--------:|
 | MANAKSTEEL.NS |  1      |
-| QUICKHEAL.NS  |  0.9992 |
-| SYNCOMF.NS    |  0.9987 |
-| SHALPAINTS.NS |  0.9972 |
-| RATNAVEER.NS  |  0.9969 |
-| CUBEXTUB.NS   |  0.9959 |
-| STYLEBAAZA.NS |  0.9955 |
-| ARIS.NS       |  0.9945 |
-| MENONBE.NS    |  0.9938 |
-| SETL.NS       |  0.9938 |
-| GREAVESCOT.NS |  0.9928 |
-| HUBTOWN.NS    |  0.9928 |
-| SBC.NS        |  0.9912 |
-| GMMPFAUDLR.NS |  0.9909 |
-| FAZE3Q.NS     |  0.988  |
+| SETL.NS       |  0.9992 |
+| RATNAVEER.NS  |  0.9983 |
+| SHALPAINTS.NS |  0.9983 |
+| SYNCOMF.NS    |  0.9966 |
+| STYLEBAAZA.NS |  0.9965 |
+| MANAKCOAT.NS  |  0.9931 |
+| MENONBE.NS    |  0.9925 |
+| GMMPFAUDLR.NS |  0.9919 |
+| ARFIN.NS      |  0.9908 |
+| SBC.NS        |  0.9905 |
+| OLIL.NS       |  0.9895 |
+| ONEPOINT.NS   |  0.9894 |
+| SCPL.NS       |  0.9888 |
+| BAJAJHCARE.NS |  0.9884 |
 
 ## Learning check (scores vs what really happened 5 trading days later)
 
@@ -52,8 +52,6 @@ Days measured: 1 | average IC (last 60): 0.2156 | top 10 vs market per 5 days: 2
 
 | date       | ticker        | side   |   shares |   price |
 |:-----------|:--------------|:-------|---------:|--------:|
-| 2026-12-11 | KAPSTON.NS    | BUY    |       34 |  146.2  |
-| 2026-12-11 | NRL.NS        | BUY    |       23 |  211.36 |
 | 2026-12-11 | CHEMPLASTS.NS | BUY    |       15 |  329.7  |
 | 2026-12-11 | SHALPAINTS.NS | BUY    |       37 |  134.92 |
 | 2026-12-11 | RATNAVEER.NS  | BUY    |       10 |  475.2  |
@@ -62,3 +60,15 @@ Days measured: 1 | average IC (last 60): 0.2156 | top 10 vs market per 5 days: 2
 | 2026-12-11 | AARTIPHARM.NS | BUY    |        4 | 1184.8  |
 | 2026-12-11 | STYLEBAAZA.NS | BUY    |        8 |  619.05 |
 | 2026-12-11 | MANAKSTEEL.NS | BUY    |       32 |  152.01 |
+| 2026-12-18 | KAPSTON.NS    | SELL   |       34 |  127.15 |
+| 2026-12-18 | NRL.NS        | SELL   |       23 |  209.63 |
+| 2026-12-18 | CHEMPLASTS.NS | SELL   |       15 |  329.2  |
+| 2026-12-18 | AAREYDRUGS.NS | SELL   |       44 |  119.89 |
+| 2026-12-18 | CUPID.NS      | SELL   |       10 |  442.85 |
+| 2026-12-18 | AARTIPHARM.NS | SELL   |        4 | 1240    |
+| 2026-12-18 | QUICKHEAL.NS  | BUY    |       17 |  301.6  |
+| 2026-12-18 | SYNCOMF.NS    | BUY    |      171 |   30.28 |
+| 2026-12-18 | CUBEXTUB.NS   | BUY    |       23 |  225.81 |
+| 2026-12-18 | ARIS.NS       | BUY    |       24 |  212.3  |
+| 2026-12-18 | MENONBE.NS    | BUY    |       13 |  395.5  |
+| 2026-12-18 | SETL.NS       | BUY    |        7 |  551.85 |
