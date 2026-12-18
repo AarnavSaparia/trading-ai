@@ -30,11 +30,29 @@ The chosen model is also run as a real Rs 50,000 account: whole shares only (sha
 | Job | When | What it saves |
 |---|---|---|
 | Phase 1 - train and test daily ranker | when you press Run | `reports/`, `models/` |
-| Live paper trading (daily) | 17:10 IST, Mon-Fri | `live/` - account value, trades, holdings, `summary.md` |
+| Live paper trading (daily) | 17:10 IST, Mon-Fri (+ back-up runs 18:47 and 20:53) | `live/` - account value, trades, holdings, `summary.md` |
 | Phase 2 - record 5-minute bars | 16:55 IST, Mon-Fri | `intraday/5min_YYYY-MM.parquet` (800 most traded NSE shares) |
 | Record news headlines | every 2 hours | `news/headlines_YYYY-MM.parquet` (NSE announcements + market news) |
 
 Live paper trading starts on its first run with Rs 50,000 pretend money. It uses the saved model and the same simulator as the back-test (whole shares, costs, 20% tax, weekly rebalance, decide at today's close and trade at the next close). It never connects to a broker. Free news and 5-minute data have no long history, so these are recorded from now on for later phases.
+
+## How the AI learns (live)
+1. **Every trading day** it saves its scores for all shares in `live/scores.parquet` (never changed later).
+2. **5 trading days later** it checks those scores against what really happened and writes `live/skill.csv`:
+   IC (how well the ranking matched real returns; 0 = guessing, 0.02-0.05 = useful) and how much its top 10 beat the average share.
+   The status ("Learning", "Working", "Skill lost") is in `live/account.csv` and in the Google Sheet's "AI learning check" box.
+3. **Every Saturday** (`Re-learn live model (weekly)`) the model is re-trained on all data up to that week. The new model only replaces
+   the live one if it does at least as well on the last 3 months it has never seen (`reports/retrain_report.md`).
+4. **Every quarter, or when live skill is lost**, a full new model search is run (90-day cooldown). Again, a new model goes live only if it passes.
+It does not learn from each single trade (that would chase noise); it learns from weeks of results at a time.
+
+## Why it trades once a week, not every day
+The model predicts the next 5 trading days, every buy + sell costs about 0.4%, and one-day moves are mostly noise.
+Weekly changes keep charges and short-term tax low; this is the setup the back-test checked.
+
+## Google Sheet
+`sheets/TradingAI.gs` builds the sheet (menu **Trading AI**). The function `tidyAndExplain` (added in the sheet's script editor) hides the data tabs,
+adds a note to every heading, adds a "When does it trade?" box, and refreshes the data every hour.
 
 ## Settings
 Everything you may want to change is in `config.yaml` (capital, number of shares held, costs, liquidity limits, years).
