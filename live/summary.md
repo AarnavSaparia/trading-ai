@@ -3,7 +3,7 @@
 Started 2026-12-10 with Rs 50,000 pretend money. Money split: confidence_risk.
 
 **Account value: Rs 51,838** (+3.68%)
-Same money in Nifty 50: Rs 50,018 (+0.04%)
+Same money in Nifty 50: Rs 49,885 (-0.23%)
 
 Tax set aside so far: Rs 0
 
@@ -28,25 +28,25 @@ Tax set aside so far: Rs 0
 |:--------------|--------:|
 | MANAKSTEEL.NS |  1      |
 | SETL.NS       |  0.9992 |
-| RATNAVEER.NS  |  0.9983 |
 | SHALPAINTS.NS |  0.9983 |
+| RATNAVEER.NS  |  0.9983 |
 | SYNCOMF.NS    |  0.9966 |
 | STYLEBAAZA.NS |  0.9965 |
-| MANAKCOAT.NS  |  0.9931 |
+| MANAKCOAT.NS  |  0.9928 |
 | MENONBE.NS    |  0.9925 |
-| GMMPFAUDLR.NS |  0.9919 |
-| ARFIN.NS      |  0.9908 |
-| SBC.NS        |  0.9905 |
-| OLIL.NS       |  0.9895 |
-| ONEPOINT.NS   |  0.9894 |
-| SCPL.NS       |  0.9888 |
-| BAJAJHCARE.NS |  0.9884 |
+| GMMPFAUDLR.NS |  0.9918 |
+| CHOICEIN.NS   |  0.9904 |
+| ARFIN.NS      |  0.9902 |
+| SBC.NS        |  0.9901 |
+| BAJAJHCARE.NS |  0.9891 |
+| OLIL.NS       |  0.9887 |
+| SCPL.NS       |  0.9884 |
 
 ## Learning check (scores vs what really happened 5 trading days later)
 
 Status: **Learning - 1 days measured so far (needs 20+ for a fair read)**
 
-Days measured: 1 | average IC (last 60): 0.2156 | top 10 vs market per 5 days: 2.653% | model last re-learned: 2026-12-12
+Days measured: 1 | average IC (last 60): 0.2135 | top 10 vs market per 5 days: 2.692% | model last re-learned: 2026-12-12
 
 ## Last 20 trades
 
