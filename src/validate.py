@@ -70,13 +70,17 @@ def load_everything(a, cfg):
             except Exception as ex: print("delivery not available:", ex)
         extra_idx = {}
         import yfinance as yf
-        for nm, tk in (("Nifty 500", "^CRSLDX"), ("Nifty Midcap 100", "^CNXMIDCAP"), ("Nifty Smallcap 100", "^CNXSC")):
-            try:
-                s = yf.download(tk, start=cfg["data"]["start_date"], auto_adjust=True, progress=False)["Close"].squeeze()
-                s.index = pd.to_datetime(s.index).tz_localize(None)
-                if len(s) > 500: extra_idx[nm] = s
-            except Exception as ex:
-                print("index failed", nm, ex)
+        # Yahoo dropped the old ^CNXMIDCAP / ^CNXSC daily series; try each code in turn and keep the first with real history
+        for nm, tks in (("Nifty 500", ["^CRSLDX"]),
+                        ("Nifty Midcap", ["^NSEMDCP50", "NIFTYMIDCAP150.NS", "^CNXMIDCAP"]),
+                        ("Nifty Smallcap", ["NIFTYSMLCAP250.NS", "^CNXSC"])):
+            for tk in tks:
+                try:
+                    s = yf.download(tk, start=cfg["data"]["start_date"], auto_adjust=True, progress=False)["Close"].squeeze()
+                    s.index = pd.to_datetime(s.index).tz_localize(None)
+                    if len(s) > 500: extra_idx[f"{nm} ({tk})"] = s; break
+                except Exception as ex:
+                    print("index failed", nm, tk, ex)
         print("Extra indices:", list(extra_idx))
     return prices, index, market, fo, dl, extra_idx
 
