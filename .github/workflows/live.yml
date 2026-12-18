@@ -3,6 +3,8 @@ name: Live paper trading (daily)
 on:
   schedule:
     - cron: "40 11 * * 1-5"      # 17:10 IST, after market close, Monday to Friday
+    - cron: "17 13 * * 1-5"      # 18:47 IST back-up run (GitHub often starts scheduled runs hours late)
+    - cron: "23 15 * * 1-5"      # 20:53 IST back-up run; re-running the same day is safe (same result, nothing doubled)
   workflow_dispatch:
 
 permissions:
