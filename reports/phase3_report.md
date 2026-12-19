@@ -1,8 +1,8 @@
 # Phase 3 report - intraday timing model
 
-5-minute bars: 800 shares, 59 trading days. Trained on the first 35 days, tested on the last 24 days it never saw.
+5-minute bars: 865 shares, 64 trading days. Trained on the first 38 days, tested on the last 26 days it never saw.
 
-Accuracy on unseen days (IC, rank correlation of predicted vs actual rest-of-day return): **0.0138**
+Accuracy on unseen days (IC, rank correlation of predicted vs actual rest-of-day return): **0.0130**
 
 ## Does timing beat trading at the close?
 
@@ -12,10 +12,10 @@ Market-adjusted = the share's own timing gain after removing what the whole mark
 
 | | Unseen days (raw) | Unseen days (market-adjusted) | Check days (market-adjusted) | Trades done before the close |
 |---|---|---|---|---|
-| Buy with timing model | -2.51 bp | **+0.82 bp** | +2.23 bp | 48% |
-| Sell with timing model | +2.64 bp | **+1.79 bp** | +6.70 bp | 17% |
-| (for reference) Buy at the open | -3.56 bp | | | 100% |
-| (for reference) Buy at the day's VWAP | -11.61 bp | | | |
+| Buy with timing model | +0.10 bp | **+0.13 bp** | -0.28 bp | 0% |
+| Sell with timing model | +2.92 bp | **+1.26 bp** | +5.09 bp | 19% |
+| (for reference) Buy at the open | -11.17 bp | | | 100% |
+| (for reference) Buy at the day's VWAP | -12.89 bp | | | |
 
 Our round-trip trading cost is 40 bp (0.2% each side), so even 5-10 bp per trade is a real saving.
 
@@ -24,26 +24,26 @@ Our round-trip trading cost is 40 bp (0.2% each side), so even 5-10 bp per trade
 |              |   gain |
 |:-------------|-------:|
 | prev_ret     |     58 |
-| prev_range   |     52 |
-| gap          |     49 |
-| range_so_far |     31 |
-| mkt_ret_open |     21 |
-| rel_mkt      |     14 |
-| vol_frac     |     14 |
+| gap          |     54 |
+| prev_range   |     51 |
+| range_so_far |     32 |
+| mkt_ret_open |     22 |
+| vol_frac     |     16 |
 | ret_open     |     13 |
-| tod          |     11 |
-| pos_range    |      7 |
-| dist_vwap    |      5 |
+| rel_mkt      |     13 |
+| tod          |     12 |
+| pos_range    |      6 |
+| dist_vwap    |      4 |
 | r12          |      2 |
 | r1           |      1 |
 | r3           |      1 |
-| r6           |      0 |
+| r6           |      1 |
 | mkt_r3       |      0 |
 
 ## Verdict
 
 NOT YET: the saving on unseen days is too small or not consistent. Keep trading at the close and retrain as more 5-minute days are recorded.
 
-_Only 59 days of 5-minute data so far; results get more reliable every week as Phase 2 keeps recording._
+_Only 64 days of 5-minute data so far; results get more reliable every week as Phase 2 keeps recording._
 
-Run time: 1.5 min
+Run time: 1.2 min

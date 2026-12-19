@@ -18,28 +18,28 @@
   "mkt_r3"
  ],
  "thresholds": {
-  "buy": 0.0007464640801970896,
-  "sell": 0.0013580818285607993
+  "buy": 0.008341709183208021,
+  "sell": 0.0011993511263395595
  },
  "test": {
   "buy": {
-   "threshold": 0.0007464640801970896,
-   "train_saving_bp": 21.95,
-   "unseen_saving_bp": -2.51,
-   "train_adj_bp": 2.23,
-   "unseen_adj_bp": 0.82,
-   "share_of_trades_done_early": 0.481
+   "threshold": 0.008341709183208021,
+   "train_saving_bp": 0.05,
+   "unseen_saving_bp": 0.1,
+   "train_adj_bp": -0.28,
+   "unseen_adj_bp": 0.13,
+   "share_of_trades_done_early": 0.005
   },
   "sell": {
-   "threshold": 0.0013580818285607993,
-   "train_saving_bp": -0.36,
-   "unseen_saving_bp": 2.64,
-   "train_adj_bp": 6.7,
-   "unseen_adj_bp": 1.79,
-   "share_of_trades_done_early": 0.174
+   "threshold": 0.0011993511263395595,
+   "train_saving_bp": 1.26,
+   "unseen_saving_bp": 2.92,
+   "train_adj_bp": 5.09,
+   "unseen_adj_bp": 1.26,
+   "share_of_trades_done_early": 0.19
   }
  },
- "unseen_IC": 0.013818472455824135,
- "train_days": 35,
- "test_days": 24
+ "unseen_IC": 0.013006789072703228,
+ "train_days": 38,
+ "test_days": 26
 }
