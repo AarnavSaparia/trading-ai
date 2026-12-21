@@ -1,14 +1,14 @@
 key,value
 capital,50000
 start_date,2026-12-10
-last_update,2026-12-18
+last_update,2026-12-21
 tax_paid,0.0
 cost_per_side,0.002
 money_split,confidence_risk
 model,Price + F&O
-account_value_close,51838.49
-live_days_measured,1
-live_skill_ic,0.2135
-live_top10_vs_market_%,2.692
-learning_status,Learning - 1 days measured so far (needs 20+ for a fair read)
-model_retrained_on,2026-12-12
+account_value_close,51758.38
+live_days_measured,2
+live_skill_ic,0.1789
+live_top10_vs_market_%,2.291
+learning_status,Learning - 2 days measured so far (needs 20+ for a fair read)
+model_retrained_on,2026-12-19
