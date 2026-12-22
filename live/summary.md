@@ -3,7 +3,7 @@
 Started 2026-12-10 with Rs 50,000 pretend money. Money split: confidence_risk.
 
 **Account value: Rs 48,200** (-3.60%)
-Same money in Nifty 50: Rs 49,506 (-0.99%)
+Same money in Nifty 50: Rs 49,695 (-0.61%)
 
 Tax set aside so far: Rs 0
 
@@ -27,26 +27,26 @@ Tax set aside so far: Rs 0
 | ticker        |   score |
 |:--------------|--------:|
 | TRUALT.NS     |  0.9993 |
-| RATEGAIN.NS   |  0.998  |
-| TECHD.NS      |  0.9971 |
-| IIFL.NS       |  0.9963 |
-| TAC.NS        |  0.995  |
-| ELLEN.NS      |  0.9924 |
-| VIKRAMSOLR.NS |  0.9924 |
-| ASIANTILES.NS |  0.9917 |
-| V2RETAIL.NS   |  0.988  |
-| STYL.NS       |  0.9876 |
-| PCBL.NS       |  0.9848 |
-| APTUS.NS      |  0.984  |
-| GKENERGY.NS   |  0.9831 |
-| EMMVEE.NS     |  0.9797 |
-| ASALCBR.NS    |  0.9796 |
+| RATEGAIN.NS   |  0.9981 |
+| TECHD.NS      |  0.9977 |
+| TAC.NS        |  0.9957 |
+| IIFL.NS       |  0.9957 |
+| VIKRAMSOLR.NS |  0.992  |
+| ASIANTILES.NS |  0.9919 |
+| ELLEN.NS      |  0.9904 |
+| APTUS.NS      |  0.9898 |
+| STYL.NS       |  0.9877 |
+| V2RETAIL.NS   |  0.9877 |
+| GVPIL.NS      |  0.9816 |
+| PCBL.NS       |  0.9808 |
+| ASALCBR.NS    |  0.9797 |
+| GKENERGY.NS   |  0.9768 |
 
 ## Learning check (scores vs what really happened 5 trading days later)
 
 Status: **Learning - 3 days measured so far (needs 20+ for a fair read)**
 
-Days measured: 3 | average IC (last 60): 0.1731 | top 10 vs market per 5 days: 1.82% | model last re-learned: 2026-12-19
+Days measured: 3 | average IC (last 60): 0.1726 | top 10 vs market per 5 days: 1.821% | model last re-learned: 2026-12-19
 
 ## Last 20 trades
 
