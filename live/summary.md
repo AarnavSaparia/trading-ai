@@ -1,9 +1,9 @@
-# Live paper trading - 2026-12-21
+# Live paper trading - 2026-12-22
 
 Started 2026-12-10 with Rs 50,000 pretend money. Money split: confidence_risk.
 
-**Account value: Rs 51,758** (+3.52%)
-Same money in Nifty 50: Rs 50,018 (+0.04%)
+**Account value: Rs 48,200** (-3.60%)
+Same money in Nifty 50: Rs 49,506 (-0.99%)
 
 Tax set aside so far: Rs 0
 
@@ -11,42 +11,42 @@ Tax set aside so far: Rs 0
 
 | ticker        |   shares |   last_price |   value_rs |
 |:--------------|---------:|-------------:|-----------:|
-| SHALPAINTS.NS |       37 |       155.29 |    5745.73 |
-| RATNAVEER.NS  |       10 |       514.55 |    5145.5  |
-| STYLEBAAZA.NS |        8 |       693.9  |    5551.2  |
-| MANAKSTEEL.NS |       32 |       188.84 |    6042.88 |
-| QUICKHEAL.NS  |       17 |       286.52 |    4870.84 |
-| SYNCOMF.NS    |      171 |        29.2  |    4993.2  |
-| CUBEXTUB.NS   |       23 |       214.52 |    4933.96 |
-| ARIS.NS       |       24 |       218.61 |    5246.64 |
-| MENONBE.NS    |       13 |       398.25 |    5177.25 |
-| SETL.NS       |        7 |       549.15 |    3844.05 |
+| SHALPAINTS.NS |       37 |       125.01 |    4625.37 |
+| RATNAVEER.NS  |       10 |       411.65 |    4116.5  |
+| STYLEBAAZA.NS |        8 |       634.05 |    5072.4  |
+| MANAKSTEEL.NS |       32 |       179.4  |    5740.8  |
+| QUICKHEAL.NS  |       17 |       272.2  |    4627.4  |
+| SYNCOMF.NS    |      171 |        30.7  |    5249.7  |
+| CUBEXTUB.NS   |       23 |       203.8  |    4687.4  |
+| ARIS.NS       |       24 |       210.45 |    5050.8  |
+| MENONBE.NS    |       13 |       374.75 |    4871.75 |
+| SETL.NS       |        7 |       564.35 |    3950.45 |
 
 ## Today's top 15 by model score
 
 | ticker        |   score |
 |:--------------|--------:|
-| MANAKSTEEL.NS |  1      |
-| SHALPAINTS.NS |  0.9991 |
-| MENONBE.NS    |  0.9987 |
-| SETL.NS       |  0.9977 |
-| STYLEBAAZA.NS |  0.9969 |
-| IVALUE.NS     |  0.9942 |
-| RATNAVEER.NS  |  0.9937 |
-| CHOICEIN.NS   |  0.9899 |
-| EMUDHRA.NS    |  0.9898 |
-| NELCAST.NS    |  0.9896 |
-| ONEPOINT.NS   |  0.9883 |
-| BLS.NS        |  0.9873 |
-| ARIS.NS       |  0.9865 |
-| METROPOLIS.NS |  0.9856 |
-| HLEGLAS.NS    |  0.9855 |
+| TRUALT.NS     |  0.9993 |
+| RATEGAIN.NS   |  0.998  |
+| TECHD.NS      |  0.9971 |
+| IIFL.NS       |  0.9963 |
+| TAC.NS        |  0.995  |
+| ELLEN.NS      |  0.9924 |
+| VIKRAMSOLR.NS |  0.9924 |
+| ASIANTILES.NS |  0.9917 |
+| V2RETAIL.NS   |  0.988  |
+| STYL.NS       |  0.9876 |
+| PCBL.NS       |  0.9848 |
+| APTUS.NS      |  0.984  |
+| GKENERGY.NS   |  0.9831 |
+| EMMVEE.NS     |  0.9797 |
+| ASALCBR.NS    |  0.9796 |
 
 ## Learning check (scores vs what really happened 5 trading days later)
 
-Status: **Learning - 2 days measured so far (needs 20+ for a fair read)**
+Status: **Learning - 3 days measured so far (needs 20+ for a fair read)**
 
-Days measured: 2 | average IC (last 60): 0.1789 | top 10 vs market per 5 days: 2.291% | model last re-learned: 2026-12-19
+Days measured: 3 | average IC (last 60): 0.1731 | top 10 vs market per 5 days: 1.82% | model last re-learned: 2026-12-19
 
 ## Last 20 trades
 
