@@ -3,7 +3,7 @@
 Started 2026-12-10 with Rs 50,000 pretend money. Money split: confidence_risk.
 
 **Account value: Rs 47,356** (-5.29%)
-Same money in Nifty 50: Rs 49,624 (-0.75%)
+Same money in Nifty 50: Rs 49,695 (-0.61%)
 
 Tax set aside so far: Rs 0
 
@@ -26,27 +26,27 @@ Tax set aside so far: Rs 0
 
 | ticker        |   score |
 |:--------------|--------:|
-| TECHD.NS      |  0.9999 |
-| UTSSAV.NS     |  0.9986 |
-| CYIENT.NS     |  0.998  |
-| MOREPENLAB.NS |  0.9977 |
-| ONEPOINT.NS   |  0.996  |
-| AEGISLOG.NS   |  0.9933 |
-| GMMPFAUDLR.NS |  0.9924 |
-| MONOLITH.NS   |  0.9924 |
-| HLEGLAS.NS    |  0.9921 |
-| KABRAEXTRU.NS |  0.9916 |
-| SAILIFE.NS    |  0.9908 |
-| NINSYS.NS     |  0.9856 |
-| AKUMS.NS      |  0.9838 |
-| UTLSOLAR.NS   |  0.9828 |
-| EMMVEE.NS     |  0.982  |
+| TECHD.NS      |  0.9996 |
+| UTSSAV.NS     |  0.9984 |
+| CYIENT.NS     |  0.9977 |
+| BOSCHLTD.NS   |  0.9973 |
+| MOREPENLAB.NS |  0.9973 |
+| ONEPOINT.NS   |  0.9954 |
+| AEGISLOG.NS   |  0.9927 |
+| GMMPFAUDLR.NS |  0.9923 |
+| MONOLITH.NS   |  0.9917 |
+| HLEGLAS.NS    |  0.9911 |
+| KABRAEXTRU.NS |  0.9908 |
+| SAILIFE.NS    |  0.9903 |
+| NINSYS.NS     |  0.985  |
+| AKUMS.NS      |  0.9841 |
+| SETL.NS       |  0.9818 |
 
 ## Learning check (scores vs what really happened 5 trading days later)
 
 Status: **Learning - 4 days measured so far (needs 20+ for a fair read)**
 
-Days measured: 4 | average IC (last 60): 0.1738 | top 10 vs market per 5 days: -0.055% | model last re-learned: 2026-12-19
+Days measured: 4 | average IC (last 60): 0.1736 | top 10 vs market per 5 days: -0.023% | model last re-learned: 2026-12-19
 
 ## Last 20 trades
 
