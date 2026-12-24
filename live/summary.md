@@ -3,7 +3,7 @@
 Started 2026-12-10 with Rs 50,000 pretend money. Money split: confidence_risk.
 
 **Account value: Rs 45,667** (-8.67%)
-Same money in Nifty 50: Rs 49,146 (-1.71%)
+Same money in Nifty 50: Rs 49,624 (-0.75%)
 
 Tax set aside so far: Rs 0
 
@@ -27,26 +27,26 @@ Tax set aside so far: Rs 0
 | ticker        |   score |
 |:--------------|--------:|
 | CUBEXTUB.NS   |  0.9999 |
-| FINEORG.NS    |  0.9986 |
-| HIRECT.NS     |  0.9977 |
-| RATEGAIN.NS   |  0.997  |
-| ONEPOINT.NS   |  0.9941 |
-| GKENERGY.NS   |  0.993  |
-| HLEGLAS.NS    |  0.9924 |
-| AKUMS.NS      |  0.9923 |
-| TIRUMALCHM.NS |  0.9883 |
-| SAILIFE.NS    |  0.9877 |
-| V2RETAIL.NS   |  0.9827 |
-| MENONBE.NS    |  0.9815 |
-| TEGA.NS       |  0.9805 |
-| UNITEDPOLY.NS |  0.9795 |
-| ASIANTILES.NS |  0.9774 |
+| FINEORG.NS    |  0.9987 |
+| HIRECT.NS     |  0.9973 |
+| RATEGAIN.NS   |  0.9967 |
+| ONEPOINT.NS   |  0.9943 |
+| AKUMS.NS      |  0.9924 |
+| HLEGLAS.NS    |  0.9921 |
+| SAILIFE.NS    |  0.992  |
+| GKENERGY.NS   |  0.9881 |
+| TIRUMALCHM.NS |  0.9873 |
+| ARIHANTCAP.NS |  0.9838 |
+| SCPL.NS       |  0.9821 |
+| V2RETAIL.NS   |  0.9818 |
+| TEGA.NS       |  0.9804 |
+| UNITEDPOLY.NS |  0.9802 |
 
 ## Learning check (scores vs what really happened 5 trading days later)
 
 Status: **Learning - 5 days measured so far (needs 20+ for a fair read)**
 
-Days measured: 5 | average IC (last 60): 0.1654 | top 10 vs market per 5 days: -1.879% | model last re-learned: 2026-12-19
+Days measured: 5 | average IC (last 60): 0.165 | top 10 vs market per 5 days: -1.852% | model last re-learned: 2026-12-19
 
 ## Last 20 trades
 
