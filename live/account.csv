@@ -6,9 +6,9 @@ tax_paid,0.0
 cost_per_side,0.002
 money_split,confidence_risk
 model,Price + F&O
-account_value_close,44028.27
+account_value_close,44427.9
 live_days_measured,6
-live_skill_ic,0.148
-live_top10_vs_market_%,-3.798
+live_skill_ic,0.1351
+live_top10_vs_market_%,-5.536
 learning_status,Learning - 6 days measured so far (needs 20+ for a fair read)
 model_retrained_on,2026-12-19
