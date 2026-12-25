@@ -31,12 +31,12 @@ Tax set aside so far: Rs 0
 | ARIHANTCAP.NS |  0.9984 |
 | ADVANCE.NS    |  0.9978 |
 | WAAREERTL.NS  |  0.9973 |
-| FORCEMOT.NS   |  0.9945 |
 | MICEL.NS      |  0.9945 |
+| FORCEMOT.NS   |  0.9945 |
 | GMMPFAUDLR.NS |  0.9925 |
 | CUBEXTUB.NS   |  0.9917 |
-| NINSYS.NS     |  0.9894 |
 | AJAXENGG.NS   |  0.9894 |
+| NINSYS.NS     |  0.9894 |
 | MONOLITH.NS   |  0.9886 |
 | BELRISE.NS    |  0.9876 |
 | RATEGAIN.NS   |  0.9853 |
