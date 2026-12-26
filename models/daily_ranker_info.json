@@ -84,6 +84,6 @@
  ],
  "momentum_blend": 0.0,
  "best_split": "confidence_risk",
- "retrained_on": "2026-12-19",
- "retrained_rows": 984825
+ "retrained_on": "2026-12-26",
+ "retrained_rows": 989044
 }
