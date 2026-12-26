@@ -1,8 +1,8 @@
 # Phase 3 report - intraday timing model
 
-5-minute bars: 865 shares, 64 trading days. Trained on the first 38 days, tested on the last 26 days it never saw.
+5-minute bars: 887 shares, 68 trading days. Trained on the first 40 days, tested on the last 28 days it never saw.
 
-Accuracy on unseen days (IC, rank correlation of predicted vs actual rest-of-day return): **0.0130**
+Accuracy on unseen days (IC, rank correlation of predicted vs actual rest-of-day return): **0.0178**
 
 ## Does timing beat trading at the close?
 
@@ -12,10 +12,10 @@ Market-adjusted = the share's own timing gain after removing what the whole mark
 
 | | Unseen days (raw) | Unseen days (market-adjusted) | Check days (market-adjusted) | Trades done before the close |
 |---|---|---|---|---|
-| Buy with timing model | +0.10 bp | **+0.13 bp** | -0.28 bp | 0% |
-| Sell with timing model | +2.92 bp | **+1.26 bp** | +5.09 bp | 19% |
-| (for reference) Buy at the open | -11.17 bp | | | 100% |
-| (for reference) Buy at the day's VWAP | -12.89 bp | | | |
+| Buy with timing model | -2.89 bp | **+0.69 bp** | +0.38 bp | 50% |
+| Sell with timing model | +5.57 bp | **+2.62 bp** | +3.96 bp | 38% |
+| (for reference) Buy at the open | -19.91 bp | | | 100% |
+| (for reference) Buy at the day's VWAP | -11.85 bp | | | |
 
 Our round-trip trading cost is 40 bp (0.2% each side), so even 5-10 bp per trade is a real saving.
 
@@ -23,17 +23,17 @@ Our round-trip trading cost is 40 bp (0.2% each side), so even 5-10 bp per trade
 
 |              |   gain |
 |:-------------|-------:|
-| prev_ret     |     58 |
-| gap          |     54 |
-| prev_range   |     51 |
+| prev_ret     |     57 |
+| gap          |     55 |
+| prev_range   |     53 |
 | range_so_far |     32 |
-| mkt_ret_open |     22 |
+| mkt_ret_open |     21 |
 | vol_frac     |     16 |
 | ret_open     |     13 |
 | rel_mkt      |     13 |
-| tod          |     12 |
+| tod          |     13 |
 | pos_range    |      6 |
-| dist_vwap    |      4 |
+| dist_vwap    |      5 |
 | r12          |      2 |
 | r1           |      1 |
 | r3           |      1 |
@@ -44,6 +44,6 @@ Our round-trip trading cost is 40 bp (0.2% each side), so even 5-10 bp per trade
 
 NOT YET: the saving on unseen days is too small or not consistent. Keep trading at the close and retrain as more 5-minute days are recorded.
 
-_Only 64 days of 5-minute data so far; results get more reliable every week as Phase 2 keeps recording._
+_Only 68 days of 5-minute data so far; results get more reliable every week as Phase 2 keeps recording._
 
-Run time: 1.2 min
+Run time: 0.9 min
