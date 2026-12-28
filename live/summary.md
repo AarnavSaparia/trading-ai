@@ -36,8 +36,8 @@ Tax set aside so far: Rs 0
 | HARSHA.NS     |  0.9911 |
 | NELCAST.NS    |  0.9901 |
 | FORCEMOT.NS   |  0.9899 |
-| JUBLPHARMA.NS |  0.9891 |
 | LINCOLN.NS    |  0.9891 |
+| JUBLPHARMA.NS |  0.9891 |
 | AKUMS.NS      |  0.9878 |
 | LUMAXTECH.NS  |  0.9856 |
 | FINEORG.NS    |  0.9842 |
