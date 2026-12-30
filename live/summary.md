@@ -1,9 +1,9 @@
-# Live paper trading - 2026-12-29
+# Live paper trading - 2026-12-30
 
 Started 2026-12-10 with Rs 50,000 pretend money. Money split: confidence_risk.
 
-**Account value: Rs 41,353** (-17.29%)
-Same money in Nifty 50: Rs 49,361 (-1.28%)
+**Account value: Rs 39,787** (-20.43%)
+Same money in Nifty 50: Rs 49,136 (-1.73%)
 
 Tax set aside so far: Rs 0
 
@@ -11,42 +11,42 @@ Tax set aside so far: Rs 0
 
 | ticker        |   shares |   last_price |   value_rs |
 |:--------------|---------:|-------------:|-----------:|
-| CUBEXTUB.NS   |       22 |       222.28 |    4890.16 |
-| MENONBE.NS    |        1 |       372.8  |     372.8  |
-| HIRECT.NS     |       11 |       588.55 |    6474.05 |
-| RATEGAIN.NS   |       10 |       496.55 |    4965.5  |
-| ONEPOINT.NS   |       65 |        61.52 |    3998.8  |
-| AKUMS.NS      |        7 |       956.9  |    6698.3  |
-| HLEGLAS.NS    |        5 |       498.25 |    2491.25 |
-| SAILIFE.NS    |        1 |      2240    |    2240    |
-| GKENERGY.NS   |       28 |        73.87 |    2068.36 |
-| TIRUMALCHM.NS |       23 |        96.75 |    2225.25 |
+| CUBEXTUB.NS   |       22 |       221.79 |    4879.38 |
+| MENONBE.NS    |        1 |       352.2  |     352.2  |
+| HIRECT.NS     |       11 |       557.95 |    6137.45 |
+| RATEGAIN.NS   |       10 |       472.25 |    4722.5  |
+| ONEPOINT.NS   |       65 |        55.37 |    3599.05 |
+| AKUMS.NS      |        7 |       894    |    6258    |
+| HLEGLAS.NS    |        5 |       486.6  |    2433    |
+| SAILIFE.NS    |        1 |      2230    |    2230    |
+| GKENERGY.NS   |       28 |        72.55 |    2031.4  |
+| TIRUMALCHM.NS |       23 |        96.3  |    2214.9  |
 
 ## Today's top 15 by model score
 
 | ticker        |   score |
 |:--------------|--------:|
-| KKJEWELS.NS   |  1      |
-| TECHD.NS      |  0.9991 |
-| ARIHANTCAP.NS |  0.9986 |
-| SCPL.NS       |  0.9971 |
-| WAAREERTL.NS  |  0.9968 |
-| HIRECT.NS     |  0.9964 |
-| POLYMED.NS    |  0.9931 |
-| NELCAST.NS    |  0.9923 |
-| TVSSCS.NS     |  0.9918 |
-| SAILIFE.NS    |  0.9916 |
-| FORCEMOT.NS   |  0.9913 |
-| HARSHA.NS     |  0.9887 |
-| NINSYS.NS     |  0.9877 |
-| MICEL.NS      |  0.987  |
-| RATEGAIN.NS   |  0.9844 |
+| WAAREERTL.NS  |  0.9986 |
+| V2RETAIL.NS   |  0.9984 |
+| GLOBAL.NS     |  0.9981 |
+| HIRECT.NS     |  0.9977 |
+| KKJEWELS.NS   |  0.9961 |
+| SCPL.NS       |  0.9949 |
+| TVSSCS.NS     |  0.9948 |
+| ELLEN.NS      |  0.9946 |
+| RAYMONDREL.NS |  0.9929 |
+| ADVANCE.NS    |  0.9915 |
+| ASIANENE.NS   |  0.9912 |
+| AFCONS.NS     |  0.9903 |
+| NELCAST.NS    |  0.9902 |
+| FINCABLES.NS  |  0.99   |
+| BLSE.NS       |  0.9874 |
 
 ## Learning check (scores vs what really happened 5 trading days later)
 
-Status: **Learning - 8 days measured so far (needs 20+ for a fair read)**
+Status: **Learning - 9 days measured so far (needs 20+ for a fair read)**
 
-Days measured: 8 | average IC (last 60): 0.129 | top 10 vs market per 5 days: -4.799% | model last re-learned: 2026-12-26
+Days measured: 9 | average IC (last 60): 0.1356 | top 10 vs market per 5 days: -5.006% | model last re-learned: 2026-12-26
 
 ## Last 20 trades
 
