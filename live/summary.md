@@ -46,7 +46,7 @@ Tax set aside so far: Rs 0
 
 Status: **Learning - 9 days measured so far (needs 20+ for a fair read)**
 
-Days measured: 9 | average IC (last 60): 0.1356 | top 10 vs market per 5 days: -5.006% | model last re-learned: 2026-12-26
+Days measured: 9 | average IC (last 60): 0.1358 | top 10 vs market per 5 days: -5.005% | model last re-learned: 2026-12-26
 
 ## Last 20 trades
 
