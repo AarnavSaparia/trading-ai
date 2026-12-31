@@ -8,7 +8,7 @@ money_split,confidence_risk
 model,Price + F&O
 account_value_close,39771.06
 live_days_measured,10
-live_skill_ic,0.1415
-live_top10_vs_market_%,-5.07
+live_skill_ic,0.1418
+live_top10_vs_market_%,-5.069
 learning_status,Learning - 10 days measured so far (needs 20+ for a fair read)
 model_retrained_on,2026-12-26
