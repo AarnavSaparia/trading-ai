@@ -35,8 +35,8 @@ Tax set aside so far: Rs 0
 | ASTEC.NS      |  0.9936 |
 | ARIHANTCAP.NS |  0.9914 |
 | HARSHA.NS     |  0.9885 |
-| BLSE.NS       |  0.9884 |
 | AJAXENGG.NS   |  0.9884 |
+| BLSE.NS       |  0.9884 |
 | FINEORG.NS    |  0.9867 |
 | ASIANENE.NS   |  0.9851 |
 | LINCOLN.NS    |  0.9848 |
