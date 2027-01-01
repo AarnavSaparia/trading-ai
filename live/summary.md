@@ -2,7 +2,7 @@
 
 Started 2026-12-10 with Rs 50,000 pretend money. Money split: confidence_risk.
 
-**Account value: Rs 41,003** (-17.99%)
+**Account value: Rs 41,004** (-17.99%)
 Same money in Nifty 50: Rs 49,204 (-1.59%)
 
 Tax set aside so far: Rs 0
@@ -20,7 +20,6 @@ Tax set aside so far: Rs 0
 | ASTEC.NS      |        6 |       489    |    2934    |
 | ARIHANTCAP.NS |       24 |        54.82 |    1315.68 |
 | HARSHA.NS     |        2 |       542.9  |    1085.8  |
-| BLSE.NS       |        4 |       184.44 |     737.76 |
 
 ## Today's top 15 by model score
 
@@ -37,21 +36,22 @@ Tax set aside so far: Rs 0
 | POLYMED.NS    |  0.9895 |
 | SETL.NS       |  0.9888 |
 | SOLARA.NS     |  0.9885 |
-| ARIHANTCAP.NS |  0.9876 |
 | NGLFINE.NS    |  0.9871 |
 | NRAIL.NS      |  0.9858 |
+| ARIHANTCAP.NS |  0.9847 |
 | LINCOLN.NS    |  0.9843 |
 
 ## Learning check (scores vs what really happened 5 trading days later)
 
 Status: **Learning - 11 days measured so far (needs 20+ for a fair read)**
 
-Days measured: 11 | average IC (last 60): 0.1438 | top 10 vs market per 5 days: -4.403% | model last re-learned: 2026-12-26
+Days measured: 11 | average IC (last 60): 0.1438 | top 10 vs market per 5 days: -4.402% | model last re-learned: 2026-12-26
 
 ## Last 20 trades
 
 | date       | ticker        | side   |   shares |   price |
 |:-----------|:--------------|:-------|---------:|--------:|
+| 2026-12-25 | SAILIFE.NS    | BUY    |        1 | 2250.6  |
 | 2026-12-25 | GKENERGY.NS   | BUY    |       28 |   74.59 |
 | 2026-12-25 | TIRUMALCHM.NS | BUY    |       23 |   97.48 |
 | 2027-01-01 | CUBEXTUB.NS   | SELL   |       22 |  219.01 |
@@ -71,4 +71,3 @@ Days measured: 11 | average IC (last 60): 0.1438 | top 10 vs market per 5 days: 
 | 2027-01-01 | ASTEC.NS      | BUY    |        6 |  489    |
 | 2027-01-01 | ARIHANTCAP.NS | BUY    |       24 |   54.82 |
 | 2027-01-01 | HARSHA.NS     | BUY    |        2 |  542.9  |
-| 2027-01-01 | BLSE.NS       | BUY    |        4 |  184.44 |
