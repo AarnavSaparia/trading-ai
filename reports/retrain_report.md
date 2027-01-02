@@ -1,11 +1,9 @@
-# Weekly re-learning - 2026-12-26
+# Weekly re-learning - 2027-01-02
 
-Model: Price + F&O (31 inputs). Training rows: 989,044.
+Model: Price + market mood + F&O + delivery + events (80 inputs). Training rows: 996,588.
 
-- Refit tested on the last 3 months it had not seen (2026-08-05 to 2026-11-25): IC 0.0127
-- Live record: Learning - 6 days measured so far (needs 20+ for a fair read) (6 days, avg IC 0.1351)
+- Refit tested on the last 3 months it had not seen (2026-08-10 to 2026-12-25): IC -0.0719
+- Live record: Learning - 11 days measured so far (needs 20+ for a fair read) (11 days, avg IC 0.1438)
 
 
-**Model updated** with all data up to 2026-12-25. Previous model kept in models/previous/.
-
-Top inputs now: ret_1, near_high_250, range_20, vol_z_20, mkt_ret_20, fo_nifty_pcr, ret_120, fo_nifty_oi_chg5
+**Kept the current model** - the refit showed no skill on the unseen months, so it was not used.
