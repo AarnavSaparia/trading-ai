@@ -1,5 +1,5 @@
 strategy,final_value_rs,total_return_%,CAGR_%,Sharpe,max_drawdown_%,tax_paid_rs,turnover_per_year
-Equal split,517593,935.2,30.0,1.11,-57.5,85629,20.8
-More money in higher-scored picks,673364,1246.7,33.9,1.15,-55.9,111993,23.7
-More money in steadier shares,514921,929.8,30.0,1.15,-53.1,83505,20.7
-Score + steadiness combined,661570,1223.1,33.7,1.18,-54.5,105538,23.2
+Equal split,436075,772.1,27.2,1.03,-44.1,120556,21.8
+More money in higher-scored picks,573488,1047.0,31.1,1.1,-44.3,160730,24.4
+More money in steadier shares,409533,719.1,26.3,1.04,-42.7,111664,22.2
+Score + steadiness combined,585210,1070.4,31.4,1.13,-41.9,161960,24.3
